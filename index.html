@@ -46,84 +46,101 @@
     }
     body > * { position: relative; z-index: 1; }
 
-    /* Airlock Portal Intro (3s) */
-    #portal-airlock {
+    /* Intro Stage: Hex Corridor Door -> Orbital Bridge Bay -> Dispatch Console */
+    #portal-stage {
       position: fixed;
       inset: 0;
       z-index: 20000;
+      overflow: hidden;
+      background: #020611;
+      transition: opacity 0.65s ease;
+    }
+    #portal-stage.is-exit {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #portal-stage.is-done,
+    .portal-skip-btn.is-done {
+      display: none;
+    }
+
+    .bridge-bay {
+      position: absolute;
+      inset: 0;
+      transform: scale(1.08);
+      transition: transform 2.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #portal-stage.is-open .bridge-bay {
+      transform: scale(1);
+    }
+
+    .corridor-layer {
+      position: absolute;
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(12, 22, 38, 0.96) 0%, rgba(2, 6, 14, 0.99) 75%);
-      overflow: hidden;
-      transition: opacity 0.55s ease 2.45s;
+      perspective: 1400px;
+      transition: opacity 0.75s ease 1.35s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    #portal-airlock::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        180deg,
-        rgba(34, 211, 238, 0.05) 0 2px,
-        transparent 2px 6px
-      );
-      opacity: 0.55;
-    }
-    .airlock-svg {
-      width: min(92vw, 520px);
-      height: min(92vw, 520px);
-      filter: drop-shadow(0 0 28px rgba(34, 211, 238, 0.35));
-    }
-    .airlock-outer-ring {
-      transform-origin: 250px 250px;
-      animation: airlockSpinSlow 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .airlock-blade {
-      transform-origin: 250px 250px;
-      transition: transform 1.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease 0.7s;
-    }
-    .airlock-core-flash {
+    #portal-stage.is-open .corridor-layer {
+      transform: scale(1.45);
       opacity: 0;
-      transition: opacity 0.45s ease;
     }
-    .airlock-hud-text {
+
+    .hex-door-svg {
+      width: min(108vw, 960px);
+      height: min(100vh, 720px);
+      filter: drop-shadow(0 0 36px rgba(34, 211, 238, 0.28));
+    }
+    .hex-door-left,
+    .hex-door-right,
+    .hex-rift-bolt {
+      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+    }
+    #portal-stage.is-charging .hex-rift-bolt {
+      filter: drop-shadow(0 0 18px #67e8f9) drop-shadow(0 0 34px #22d3ee);
+    }
+    #portal-stage.is-open .hex-door-left {
+      transform: translateX(-220px) scale(1.12);
+      opacity: 0;
+    }
+    #portal-stage.is-open .hex-door-right {
+      transform: translateX(220px) scale(1.12);
+      opacity: 0;
+    }
+    #portal-stage.is-open .hex-rift-bolt {
+      transform: scaleX(3.2) scaleY(1.15);
+      opacity: 0;
+    }
+
+    .portal-hud {
       position: absolute;
-      bottom: 12%;
+      bottom: 26px;
       left: 50%;
       transform: translateX(-50%);
+      z-index: 5;
       text-align: center;
-      z-index: 2;
       pointer-events: none;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 8px 18px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
     }
-    .airlock-skip-btn {
+    .portal-skip-btn {
       position: fixed;
-      top: 18px;
-      right: 18px;
-      z-index: 20001;
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(34, 211, 238, 0.45);
+      top: 16px;
+      right: 16px;
+      z-index: 20010;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.5);
       color: #67e8f9;
       font-size: 12px;
       font-weight: 700;
       padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
-    }
-    #portal-airlock.is-unlocking .airlock-core-flash { opacity: 1; }
-    #portal-airlock.is-open .blade-0 { transform: rotate(0deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .blade-1 { transform: rotate(60deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .blade-2 { transform: rotate(120deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .blade-3 { transform: rotate(180deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .blade-4 { transform: rotate(240deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .blade-5 { transform: rotate(300deg) translateY(-170px) scale(0.75); opacity: 0; }
-    #portal-airlock.is-open .airlock-outer-ring { transform: scale(1.35) rotate(75deg); opacity: 0; transition: transform 1.2s ease, opacity 0.9s ease; }
-    #portal-airlock.is-fading { opacity: 0; pointer-events: none; }
-    #portal-airlock.is-done, .airlock-skip-btn.is-done { display: none; }
-    @keyframes airlockSpinSlow {
-      0% { transform: rotate(-45deg) scale(0.92); }
-      45% { transform: rotate(22deg) scale(1); }
-      100% { transform: rotate(22deg) scale(1); }
     }
 
     .glass-card {
@@ -280,61 +297,121 @@
   </style>
 </head>
 <body>
-  <!-- AIRLOCK PORTAL INTRO (6 BLADES, 3s) -->
-  <div id="portal-airlock" aria-hidden="true">
-    <button type="button" id="airlockSkipBtn" class="airlock-skip-btn" onclick="skipAirlockPortal()">ข้าม (ENTER)</button>
-    <svg class="airlock-svg" viewBox="0 0 500 500">
+  <!-- PORTAL STAGE -->
+  <button type="button" id="portalSkipBtn" class="portal-skip-btn" onclick="skipPortalStage()">ข้าม (ENTER)</button>
+  <div id="portal-stage" aria-hidden="true">
+    <!-- Interior Bay (ดัดแปลงจากแนวสะพานเดินเรือขอบดาวเคราะห์) -->
+    <svg class="bridge-bay" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#1e293b" />
-          <stop offset="55%" stop-color="#0f172a" />
-          <stop offset="100%" stop-color="#020617" />
+        <linearGradient id="bayCeiling" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#051324" />
+          <stop offset="65%" stop-color="#0c243b" />
+          <stop offset="100%" stop-color="#07121f" />
         </linearGradient>
-        <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.95" />
-          <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.35" />
-          <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+        <linearGradient id="bayDeck" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a1929" />
+          <stop offset="45%" stop-color="#132c45" />
+          <stop offset="100%" stop-color="#030711" />
+        </linearGradient>
+        <radialGradient id="planetGlow" cx="50%" cy="68%" r="48%">
+          <stop offset="0%" stop-color="#e0f2fe" />
+          <stop offset="28%" stop-color="#38bdf8" />
+          <stop offset="62%" stop-color="#0369a1" />
+          <stop offset="100%" stop-color="#020617" />
         </radialGradient>
+        <linearGradient id="hexLamp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#bae6fd" />
+          <stop offset="100%" stop-color="#22d3ee" />
+        </linearGradient>
       </defs>
 
-      <circle class="airlock-core-flash" cx="250" cy="250" r="145" fill="url(#coreGlow)" />
+      <rect width="1600" height="540" fill="url(#bayCeiling)" />
+      <!-- Viewport / Orbital Horizon -->
+      <path d="M240,260 L1360,260 L1470,545 L130,545 Z" fill="#020817" stroke="#22d3ee" stroke-width="4" opacity="0.9" />
+      <ellipse cx="800" cy="730" rx="760" ry="300" fill="url(#planetGlow)" />
+      <path d="M160,520 Q800,375 1440,520" fill="none" stroke="#7dd3fc" stroke-width="7" opacity="0.85" />
+      <!-- Viewport Mullions -->
+      <polygon points="560,260 635,260 580,545 495,545" fill="#071221" stroke="#38bdf8" stroke-width="2" />
+      <polygon points="965,260 1040,260 1105,545 1020,545" fill="#071221" stroke="#38bdf8" stroke-width="2" />
 
-      <g class="airlock-outer-ring">
-        <circle cx="250" cy="250" r="228" fill="none" stroke="rgba(34,211,238,0.45)" stroke-width="2" stroke-dasharray="18 10 4 10" />
-        <circle cx="250" cy="250" r="210" fill="none" stroke="rgba(251,191,36,0.35)" stroke-width="1.5" stroke-dasharray="60 30" />
-      </g>
+      <!-- Hexagonal Overhead Panels -->
+      <polygon points="695,0 905,0 855,98 745,98" fill="url(#hexLamp)" opacity="0.9" />
+      <polygon points="735,126 865,126 832,188 768,188" fill="url(#hexLamp)" opacity="0.78" />
+      <polygon points="765,208 835,208 815,244 785,244" fill="url(#hexLamp)" opacity="0.65" />
 
-      <!-- 6 กลีบชัตเตอร์เฉือนเปิดออก -->
-      <g class="airlock-blade blade-0" style="transform: rotate(0deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#fbbf24" stroke-width="2" opacity="0.7" />
-      </g>
-      <g class="airlock-blade blade-1" style="transform: rotate(60deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#38bdf8" stroke-width="2" opacity="0.7" />
-      </g>
-      <g class="airlock-blade blade-2" style="transform: rotate(120deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#fbbf24" stroke-width="2" opacity="0.7" />
-      </g>
-      <g class="airlock-blade blade-3" style="transform: rotate(180deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#38bdf8" stroke-width="2" opacity="0.7" />
-      </g>
-      <g class="airlock-blade blade-4" style="transform: rotate(240deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#fbbf24" stroke-width="2" opacity="0.7" />
-      </g>
-      <g class="airlock-blade blade-5" style="transform: rotate(300deg);">
-        <polygon points="155,95 345,95 305,212 195,212" fill="url(#bladeGrad)" stroke="#22d3ee" stroke-width="2" />
-        <line x1="210" y1="125" x2="290" y2="125" stroke="#38bdf8" stroke-width="2" opacity="0.7" />
-      </g>
+      <!-- Side Ribs -->
+      <path d="M0,120 L195,250 L150,550 L0,690 Z" fill="#071526" stroke="#22d3ee" stroke-width="2.5" opacity="0.92" />
+      <path d="M1600,120 L1405,250 L1450,550 L1600,690 Z" fill="#071526" stroke="#22d3ee" stroke-width="2.5" opacity="0.92" />
+      <line x1="90" y1="210" x2="310" y2="210" stroke="#22d3ee" stroke-width="6" opacity="0.75" />
+      <line x1="1290" y1="210" x2="1510" y2="210" stroke="#22d3ee" stroke-width="6" opacity="0.75" />
 
-      <circle cx="250" cy="250" r="56" fill="none" stroke="#67e8f9" stroke-width="2" opacity="0.75" />
+      <!-- Reflective Deck -->
+      <rect y="545" width="1600" height="355" fill="url(#bayDeck)" />
+      <line x1="0" y1="545" x2="1600" y2="545" stroke="#67e8f9" stroke-width="3" opacity="0.7" />
+      <ellipse cx="800" cy="610" rx="440" ry="48" fill="#38bdf8" opacity="0.16" />
     </svg>
-    <div class="airlock-hud-text">
-      <div class="text-xs tracking-[0.28em] text-cyan-300 uppercase">Bangbon Airlock Bay 199</div>
-      <div id="airlockStatusLabel" class="text-sm font-bold text-white mt-1">กำลังปลดล็อกประตู...</div>
+
+    <!-- Hexagonal Tunnel Doors (ดัดแปลงจากแนวประตูกระแทกหกเหลี่ยม) -->
+    <div class="corridor-layer">
+      <svg class="hex-door-svg" viewBox="0 0 1000 700">
+        <defs>
+          <linearGradient id="tunnelMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1e293b" />
+            <stop offset="50%" stop-color="#0f172a" />
+            <stop offset="100%" stop-color="#020617" />
+          </linearGradient>
+          <linearGradient id="neonCyan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#67e8f9" />
+            <stop offset="100%" stop-color="#0284c7" />
+          </linearGradient>
+        </defs>
+
+        <!-- Outer Hex Frame -->
+        <polygon points="240,35 760,35 965,350 760,665 240,665 35,350" fill="#050b16" stroke="#22d3ee" stroke-width="5" />
+        <polygon points="325,145 675,145 815,350 675,555 325,555 185,350" fill="#091322" stroke="#38bdf8" stroke-width="3" />
+
+        <!-- Top / Bottom LED Ticks -->
+        <g fill="#22d3ee" opacity="0.88">
+          <rect x="415" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+          <rect x="445" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+          <rect x="475" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+          <rect x="505" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+          <rect x="535" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+          <rect x="565" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+        </g>
+
+        <!-- Left Hex Door Half -->
+        <g class="hex-door-left">
+          <polygon points="355,185 500,185 500,515 355,515 255,350" fill="url(#tunnelMetal)" stroke="#22d3ee" stroke-width="3" />
+          <line x1="335" y1="230" x2="380" y2="230" stroke="#67e8f9" stroke-width="6" />
+          <line x1="315" y1="350" x2="375" y2="350" stroke="#38bdf8" stroke-width="6" />
+          <line x1="335" y1="470" x2="380" y2="470" stroke="#67e8f9" stroke-width="6" />
+        </g>
+
+        <!-- Right Hex Door Half -->
+        <g class="hex-door-right">
+          <polygon points="500,185 645,185 745,350 645,515 500,515" fill="url(#tunnelMetal)" stroke="#22d3ee" stroke-width="3" />
+          <line x1="620" y1="230" x2="665" y2="230" stroke="#67e8f9" stroke-width="6" />
+          <line x1="625" y1="350" x2="685" y2="350" stroke="#38bdf8" stroke-width="6" />
+          <line x1="620" y1="470" x2="665" y2="470" stroke="#67e8f9" stroke-width="6" />
+        </g>
+
+        <!-- Floor Grate -->
+        <polygon points="325,555 675,555 835,700 165,700" fill="#06101e" stroke="#22d3ee" stroke-width="2" opacity="0.85" />
+        <g stroke="#38bdf8" stroke-width="2" opacity="0.45">
+          <line x1="360" y1="585" x2="640" y2="585" />
+          <line x1="310" y1="620" x2="690" y2="620" />
+          <line x1="250" y1="660" x2="750" y2="660" />
+        </g>
+
+        <!-- Center Energy Crack -->
+        <polyline class="hex-rift-bolt" points="500,185 486,250 518,312 490,382 514,450 500,515" fill="none" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <div class="portal-hud">
+      <div class="text-[11px] tracking-[0.22em] text-cyan-300 uppercase">Bangbon Command Gate</div>
+      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">กำลังแยกผนึกประตูมิติ...</div>
     </div>
   </div>
 
@@ -545,7 +622,6 @@
         </button>
       </div>
 
-      <!-- Bento Summary Strip -->
       <div class="grid grid-cols-3 gap-2 mb-3">
         <div class="glass-card rounded-xl p-2.5 text-center border-cyan-500/25">
           <div class="text-[10px] text-slate-400">กำลังพล 501</div>
@@ -561,7 +637,6 @@
         </div>
       </div>
 
-      <!-- Today Duty Card -->
       <div class="glass-card border-cyan-500/35 rounded-2xl p-4 mb-4">
         <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
           <span class="text-sm font-bold text-cyan-300 flex items-center gap-1.5">
@@ -584,7 +659,6 @@
         </div>
       </div>
 
-      <!-- Team & Month Controls -->
       <div class="glass-card rounded-2xl p-4 mb-3">
         <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
           <div class="w-full sm:w-auto flex items-center gap-2">
@@ -613,7 +687,6 @@
         <div id="last-sync-schedule" class="text-[11px] text-slate-400 mt-2 text-right">อัปเดตล่าสุด: -</div>
       </div>
 
-      <!-- Shift Legend Strip (ช / ด / พ) -->
       <div class="grid grid-cols-3 gap-2 mb-2 text-[11px]">
         <div class="glass-card rounded-xl px-2.5 py-2 border-amber-400/40 flex items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 font-bold border border-amber-400/40">ช</span>
@@ -739,81 +812,69 @@
     let currentMonthOffset = 0;
     let currentTeam = "2";
     let pendingData = null;
-    let airlockTimers = [];
+    let portalTimers = [];
 
-    function playAirlockSound() {
+    function playGateSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
-
-        const hum = ctx.createOscillator();
-        const humGain = ctx.createGain();
-        hum.type = "sawtooth";
-        hum.frequency.setValueAtTime(64, now);
-        hum.frequency.exponentialRampToValueAtTime(118, now + 1.1);
-        hum.frequency.exponentialRampToValueAtTime(42, now + 2.7);
-        humGain.gain.setValueAtTime(0.001, now);
-        humGain.gain.linearRampToValueAtTime(0.035, now + 0.35);
-        humGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.8);
-        hum.connect(humGain).connect(ctx.destination);
-        hum.start(now);
-        hum.stop(now + 2.85);
-
-        [0.12, 0.48, 0.85].forEach((offset, idx) => {
-          const click = ctx.createOscillator();
-          const clickGain = ctx.createGain();
-          click.type = "triangle";
-          click.frequency.setValueAtTime(520 + idx * 140, now + offset);
-          clickGain.gain.setValueAtTime(0.04, now + offset);
-          clickGain.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.08);
-          click.connect(clickGain).connect(ctx.destination);
-          click.start(now + offset);
-          click.stop(now + offset + 0.09);
-        });
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(58, now);
+        osc.frequency.exponentialRampToValueAtTime(145, now + 1.1);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 2.8);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.04, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.9);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.95);
       } catch (_) {}
     }
 
-    function skipAirlockPortal() {
-      airlockTimers.forEach(id => clearTimeout(id));
-      airlockTimers = [];
-      const portal = document.getElementById("portal-airlock");
-      const btn = document.getElementById("airlockSkipBtn");
-      if (portal) portal.classList.add("is-done");
+    function skipPortalStage() {
+      portalTimers.forEach(id => clearTimeout(id));
+      portalTimers = [];
+      const stage = document.getElementById("portal-stage");
+      const btn = document.getElementById("portalSkipBtn");
+      if (stage) stage.classList.add("is-done");
       if (btn) btn.classList.add("is-done");
     }
 
-    function startAirlockPortal() {
-      const portal = document.getElementById("portal-airlock");
-      const statusEl = document.getElementById("airlockStatusLabel");
-      const btn = document.getElementById("airlockSkipBtn");
-      if (!portal) return;
+    function startPortalStage() {
+      const stage = document.getElementById("portal-stage");
+      const status = document.getElementById("portalStatusText");
+      const btn = document.getElementById("portalSkipBtn");
+      if (!stage) return;
 
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        skipAirlockPortal();
+        skipPortalStage();
         return;
       }
 
-      playAirlockSound();
+      playGateSound();
 
-      airlockTimers.push(setTimeout(() => {
-        portal.classList.add("is-unlocking");
-        if (statusEl) statusEl.innerText = "ปลดกลอนสำเร็จ • กำลังเปิดชัตเตอร์";
-      }, 850));
+      portalTimers.push(setTimeout(() => {
+        stage.classList.add("is-charging");
+        if (status) status.innerText = "ปลดล็อกผนึก • กำลังเปิดประตู";
+      }, 450));
 
-      airlockTimers.push(setTimeout(() => {
-        portal.classList.add("is-open");
-      }, 1250));
+      portalTimers.push(setTimeout(() => {
+        stage.classList.add("is-open");
+        if (status) status.innerText = "เข้าสู่ห้องโถงสะพานเดินเรือ";
+      }, 950));
 
-      airlockTimers.push(setTimeout(() => {
-        portal.classList.add("is-fading");
-      }, 2450));
+      portalTimers.push(setTimeout(() => {
+        stage.classList.add("is-exit");
+      }, 2400));
 
-      airlockTimers.push(setTimeout(() => {
-        portal.classList.add("is-done");
+      portalTimers.push(setTimeout(() => {
+        stage.classList.add("is-done");
         if (btn) btn.classList.add("is-done");
-      }, 3050));
+      }, 3080));
     }
 
     function initFleetSelects() {
@@ -1302,7 +1363,7 @@
       const headerDate = document.getElementById('current-date');
       if (headerDate) headerDate.innerText = getThaiDate();
 
-      startAirlockPortal();
+      startPortalStage();
 
       try {
         const savedTeam = localStorage.getItem(TEAM_KEY);
