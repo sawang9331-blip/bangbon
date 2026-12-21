@@ -46,7 +46,7 @@
     }
     body > * { position: relative; z-index: 1; }
 
-    /* Intro Stage: 4-Step Mechanical Airlock Breach (5s) */
+    /* Intro Stage: 4-Step Pneumatic Airlock Breach (5s) */
     #portal-stage {
       position: fixed;
       inset: 0;
@@ -74,13 +74,27 @@
       will-change: transform;
     }
     #portal-stage.is-pushing .portal-viewport {
-      transform: scale(1.14);
+      transform: scale(1.12);
     }
     #portal-stage.is-breaching .portal-viewport {
-      transform: scale(2.15);
+      transform: scale(2.05);
     }
 
-    .portal-layer {
+    .portal-step-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+    .portal-step-img.is-active {
+      opacity: 1;
+    }
+
+    .portal-svg-fallback {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -88,8 +102,10 @@
       object-fit: cover;
       pointer-events: none;
     }
+    .portal-svg-fallback.is-hidden {
+      display: none;
+    }
 
-    /* อิงพิกัด viewBox 1600x900 ให้บานประตูสไลด์พ้นช่องเปิด 560-1040 ทุกอัตราส่วนจอ */
     .door-wing-left,
     .door-wing-right {
       transform-box: view-box;
@@ -98,7 +114,6 @@
     }
     .door-wing-left { transform-origin: 800px 450px; }
     .door-wing-right { transform-origin: 800px 450px; }
-
     #portal-stage.is-opening .door-wing-left {
       transform: translateX(-44%) scaleX(0.72);
     }
@@ -106,38 +121,11 @@
       transform: translateX(44%) scaleX(0.72);
     }
 
-    .seam-beam {
-      opacity: 0;
-      transition: opacity 0.6s ease, filter 0.6s ease;
-      filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.95));
-    }
-    #portal-stage.is-pushing .seam-beam {
-      opacity: 1;
-    }
-    #portal-stage.is-opening .seam-beam {
-      opacity: 0.25;
-    }
-
-    .airlock-mist {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      background:
-        radial-gradient(circle at 46% 52%, rgba(226, 232, 240, 0.22), transparent 22%),
-        radial-gradient(circle at 54% 52%, rgba(34, 211, 238, 0.18), transparent 26%);
-      transition: opacity 0.8s ease;
-    }
-    #portal-stage.is-pushing .airlock-mist,
-    #portal-stage.is-opening .airlock-mist {
-      opacity: 1;
-    }
-
     .breach-flash {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.96) 0%, rgba(165, 243, 252, 0.72) 35%, rgba(8, 15, 28, 0.95) 100%);
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0%, rgba(165, 243, 252, 0.65) 35%, rgba(8, 15, 28, 0.92) 100%);
       opacity: 0;
       transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -174,14 +162,16 @@
       z-index: 20010;
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .portal-btn {
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(226, 232, 240, 0.35);
       color: #f8fafc;
       font-size: 12px;
       font-weight: 700;
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -255,13 +245,6 @@
       max-height: 220px; overflow-y: auto;
       border: 1px solid rgba(148, 163, 184, 0.2);
     }
-    .staff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .staff-item {
-      display: flex; align-items: center; gap: 8px; font-size: 0.85em;
-      cursor: pointer; background: rgba(24, 34, 52, 0.78);
-      padding: 8px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.16);
-    }
-    .staff-item input { width: auto; margin-top: 0; transform: scale(1.2); }
     .nav-bar {
       position: fixed; bottom: 10px; left: 12px; right: 12px;
       max-width: 560px; margin: 0 auto;
@@ -313,111 +296,47 @@
     <button type="button" id="portalAudioBtn" class="portal-btn" onclick="togglePortalAudio()">
       <i class="fa-solid fa-volume-high mr-1"></i> เสียง: เปิด
     </button>
+    <button type="button" class="portal-btn" onclick="cropSheetTo4Steps()">
+      <i class="fa-solid fa-crop mr-1"></i> ตัด 4 ภาพ
+    </button>
     <button type="button" id="portalSkipBtn" class="portal-btn" onclick="skipPortalStage()">ข้าม (ENTER)</button>
   </div>
+  <input type="file" id="portalSheetInput" accept="image/*" class="hidden" onchange="handlePortalSheetFile(event)">
 
-  <!-- PORTAL STAGE (4-Step Octagonal Airlock Breach) -->
+  <!-- PORTAL STAGE (4-Step Pneumatic Airlock Breach) -->
   <div id="portal-stage" aria-hidden="true">
     <div class="portal-viewport">
-      <!-- Layer 0: ห้องโถงสะพานเดินเรือขอบดาวเคราะห์ -->
-      <svg class="portal-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="bridgeFloor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#172536" />
-            <stop offset="100%" stop-color="#060b12" />
-          </linearGradient>
-          <linearGradient id="planetGlow" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.2" />
-            <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.95" />
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.25" />
-          </linearGradient>
-        </defs>
-        <rect width="1600" height="900" fill="#070e18" />
-        <path d="M360,210 Q800,115 1240,210 L1180,470 L420,470 Z" fill="#0b192c" stroke="#22d3ee" stroke-width="3" opacity="0.9" />
-        <circle cx="800" cy="490" r="320" fill="url(#planetGlow)" opacity="0.45" />
-        <path d="M390,390 Q800,260 1210,390" fill="none" stroke="#e0f2fe" stroke-width="6" opacity="0.7" />
-        <g fill="#e0f2fe" opacity="0.75">
-          <rect x="540" y="135" width="110" height="16" rx="4" />
-          <rect x="745" y="135" width="110" height="16" rx="4" />
-          <rect x="950" y="135" width="110" height="16" rx="4" />
-        </g>
-        <polygon points="560,575 1040,575 1130,660 470,660" fill="#0f1c2e" stroke="#38bdf8" stroke-width="2" />
-        <polygon points="320,900 620,620 980,620 1280,900" fill="url(#bridgeFloor)" />
-      </svg>
+      <!-- 4 ภาพแยก (ถ้ามีใน repo จะโหลดอัตโนมัติ) -->
+      <img id="portalImg1" class="portal-step-img is-active" src="portal-step-01.jpg" alt="">
+      <img id="portalImg2" class="portal-step-img" src="portal-step-02.jpg" alt="">
+      <img id="portalImg3" class="portal-step-img" src="portal-step-03.jpg" alt="">
+      <img id="portalImg4" class="portal-step-img" src="portal-step-04.jpg" alt="">
 
-      <!-- Layer 1-2: บานประตูซ้าย-ขวา -->
-      <svg class="portal-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <!-- Fallback SVG หากยังไม่มีไฟล์ภาพ 4 สเต็ป -->
+      <svg id="portalSvgFallback" class="portal-svg-fallback" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="gunmetal" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#334155" />
             <stop offset="50%" stop-color="#182230" />
             <stop offset="100%" stop-color="#0b1018" />
           </linearGradient>
-          <filter id="cyanGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="8" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
-
+        <rect width="1600" height="900" fill="#070e18" />
         <g class="door-wing-left door-panel-left">
           <polygon points="360,185 800,185 800,715 360,715 245,565 245,335" fill="url(#gunmetal)" stroke="#475569" stroke-width="5" />
-          <polygon points="405,235 765,235 765,665 405,665 305,535 305,365" fill="#111824" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="2.5" />
-          <line x1="420" y1="250" x2="750" y2="650" stroke="#334155" stroke-width="18" />
-          <line x1="750" y1="250" x2="420" y2="650" stroke="#263244" stroke-width="18" />
-          <rect x="720" y="315" width="76" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2" />
-          <rect x="720" y="555" width="76" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2" />
-          <g fill="#fbbf24" opacity="0.85">
-            <polygon points="460,435 485,450 460,465" />
-            <polygon points="495,435 520,450 495,465" />
-            <polygon points="530,435 555,450 530,465" />
-          </g>
-          <line x1="794" y1="192" x2="794" y2="708" stroke="#22d3ee" stroke-width="5" filter="url(#cyanGlow)" />
+          <line x1="794" y1="192" x2="794" y2="708" stroke="#22d3ee" stroke-width="5" />
         </g>
-
         <g class="door-wing-right door-panel-right">
           <polygon points="800,185 1240,185 1355,335 1355,565 1240,715 800,715" fill="url(#gunmetal)" stroke="#475569" stroke-width="5" />
-          <polygon points="835,235 1195,235 1295,365 1295,535 1195,665 835,665" fill="#111824" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="2.5" />
-          <line x1="850" y1="250" x2="1180" y2="650" stroke="#334155" stroke-width="18" />
-          <line x1="1180" y1="250" x2="850" y2="650" stroke="#263244" stroke-width="18" />
-          <rect x="804" y="315" width="76" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2" />
-          <rect x="804" y="555" width="76" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2" />
-          <g fill="#fbbf24" opacity="0.85">
-            <polygon points="1140,435 1115,450 1140,465" />
-            <polygon points="1105,435 1080,450 1105,465" />
-            <polygon points="1070,435 1045,450 1070,465" />
-          </g>
-          <line x1="806" y1="192" x2="806" y2="708" stroke="#22d3ee" stroke-width="5" filter="url(#cyanGlow)" />
+          <line x1="806" y1="192" x2="806" y2="708" stroke="#fbbf24" stroke-width="5" />
         </g>
-
-        <polygon class="seam-beam" points="784,185 816,185 828,715 772,715" fill="#ecfeff" />
-      </svg>
-
-      <!-- Layer 3: กรอบอุโมงค์แปดเหลี่ยมด้านหน้า -->
-      <svg class="portal-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <path fill-rule="evenodd" fill="#060a11" d="
-          M0,0 H1600 V900 H0 Z
-          M335,155 L1265,155 L1405,325 L1405,575 L1265,745 L335,745 L195,575 L195,325 Z
-        " />
-        <polygon points="335,155 1265,155 1405,325 1405,575 1265,745 335,745 195,575 195,325"
-          fill="none" stroke="#22d3ee" stroke-width="4" opacity="0.8" />
-        <g fill="#fbbf24" opacity="0.9">
-          <rect x="640" y="112" width="75" height="12" rx="4" />
-          <rect x="762" y="112" width="76" height="12" rx="4" />
-          <rect x="885" y="112" width="75" height="12" rx="4" />
-        </g>
-        <polygon points="0,900 335,745 1265,745 1600,900" fill="#090e16" opacity="0.92" />
-        <line x1="250" y1="865" x2="1350" y2="865" stroke="#22d3ee" stroke-width="3" opacity="0.55" />
       </svg>
     </div>
 
-    <div class="airlock-mist"></div>
     <div class="breach-flash"></div>
     <div class="portal-hud">
       <div class="text-[11px] tracking-[0.22em] text-cyan-200 uppercase">Bangbon Airlock Breach</div>
-      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">กำลังเคลื่อนเข้าสู่ประตูหลัก...</div>
+      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">STEP 01: LOCKED &amp; CLOSED</div>
     </div>
   </div>
 
@@ -441,7 +360,7 @@
     <!-- TAB HOME -->
     <div id="tab-home" class="tab-content active">
       <div class="glass-card p-5 rounded-2xl mb-4 text-center relative overflow-hidden">
-        <p class="text-cyan-300/80 text-xs uppercase tracking-widest">Emergency Reporting & Roster</p>
+        <p class="text-cyan-300/80 text-xs uppercase tracking-widest">Emergency Reporting &amp; Roster</p>
         <h2 class="text-xl font-bold mt-1 text-white">ส.ดพ.บางบอน (สปภ. กทม.)</h2>
         <p id="last-sync-home" class="text-[11px] text-slate-400 mt-2">ซิงก์ตารางเวร: รอเชื่อมต่อระบบ...</p>
       </div>
@@ -693,30 +612,6 @@
         <div id="last-sync-schedule" class="text-[11px] text-slate-400 mt-2 text-right">อัปเดตล่าสุด: -</div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 mb-3 text-[11px]">
-        <div class="glass-card rounded-xl px-2.5 py-2 border-amber-400/40 flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 font-bold border border-amber-400/40">ช</span>
-          <div class="leading-tight">
-            <div class="text-white font-bold">กะเช้า</div>
-            <div class="text-amber-200/90 text-[10px]">08.00 - 20.00 น.</div>
-          </div>
-        </div>
-        <div class="glass-card rounded-xl px-2.5 py-2 border-indigo-400/40 flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-indigo-500/25 text-indigo-300 font-bold border border-indigo-400/40">ด</span>
-          <div class="leading-tight">
-            <div class="text-white font-bold">กะดึก</div>
-            <div class="text-indigo-200/90 text-[10px]">20.00 - 08.00 น.</div>
-          </div>
-        </div>
-        <div class="glass-card rounded-xl px-2.5 py-2 border-slate-400/40 flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-slate-500/25 text-slate-200 font-bold border border-slate-400/40">พ</span>
-          <div class="leading-tight">
-            <div class="text-white font-bold">พักเวร</div>
-            <div class="text-slate-300/90 text-[10px]">สับเปลี่ยนผลัด</div>
-          </div>
-        </div>
-      </div>
-
       <div id="schedule-grid" class="glass-card rounded-2xl p-4 text-xs text-slate-400 text-center">
         รอข้อมูลตารางเวรรายเดือนจาก Apps Script / Supabase
       </div>
@@ -749,6 +644,7 @@
   <script>
     let currentTeam = 2;
     let viewMonthOffset = 0;
+    let hasSeparateStepImages = false;
 
     class SciFiPortalAudio {
       constructor() {
@@ -764,7 +660,7 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioCtx();
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = this.muted ? 0.0001 : 0.7;
+          this.masterGain.gain.value = this.muted ? 0.0001 : 0.72;
           this.masterGain.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') {
@@ -775,125 +671,99 @@
       setMuted(muted) {
         this.muted = Boolean(muted);
         if (this.masterGain && this.ctx) {
-          this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.7, this.ctx.currentTime, 0.03);
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.72, this.ctx.currentTime, 0.03);
         }
       }
 
-      playDrone(startTime, duration) {
-        const osc1 = this.ctx.createOscillator();
-        const osc2 = this.ctx.createOscillator();
-        const filter = this.ctx.createBiquadFilter();
-        const gain = this.ctx.createGain();
-
-        osc1.type = 'sawtooth';
-        osc2.type = 'triangle';
-        osc1.frequency.setValueAtTime(52, startTime);
-        osc2.frequency.setValueAtTime(78, startTime);
-
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(160, startTime);
-        filter.frequency.exponentialRampToValueAtTime(420, startTime + duration * 0.75);
-        filter.frequency.exponentialRampToValueAtTime(90, startTime + duration);
-
-        gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.linearRampToValueAtTime(0.28, startTime + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-        osc1.connect(filter);
-        osc2.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.masterGain);
-
-        osc1.start(startTime);
-        osc2.start(startTime);
-        osc1.stop(startTime + duration + 0.05);
-        osc2.stop(startTime + duration + 0.05);
-      }
-
-      playLockClunk(startTime, pitch = 190) {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(pitch, startTime);
-        osc.frequency.exponentialRampToValueAtTime(58, startTime + 0.14);
-
-        gain.gain.setValueAtTime(0.22, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.16);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-
-        osc.start(startTime);
-        osc.stop(startTime + 0.18);
-      }
-
-      playHydraulicWhoosh(startTime, duration, startFreq, endFreq) {
+      playPneumaticBurst(startTime, duration, startFreq, endFreq, peakGain = 0.42, q = 5.5) {
         const bufferSize = Math.floor(this.ctx.sampleRate * duration);
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          const t = i / bufferSize;
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 1.65);
         }
 
         const noise = this.ctx.createBufferSource();
         noise.buffer = buffer;
 
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.value = 3.2;
-        filter.frequency.setValueAtTime(startFreq, startTime);
-        filter.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(520, startTime);
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = q;
+        bp.frequency.setValueAtTime(startFreq, startTime);
+        bp.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
 
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.linearRampToValueAtTime(0.35, startTime + duration * 0.25);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.025);
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
-        noise.connect(filter);
-        filter.connect(gain);
+        noise.connect(hp);
+        hp.connect(bp);
+        bp.connect(gain);
         gain.connect(this.masterGain);
 
         noise.start(startTime);
-        noise.stop(startTime + duration + 0.05);
+        noise.stop(startTime + duration + 0.04);
       }
 
-      playEnergySweep(startTime, duration) {
+      playPistonLatch(startTime, freq = 185, peakGain = 0.28) {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(240, startTime);
-        osc.frequency.exponentialRampToValueAtTime(960, startTime + duration * 0.65);
-        osc.frequency.exponentialRampToValueAtTime(140, startTime + duration);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(48, startTime + 0.11);
 
         gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.linearRampToValueAtTime(0.14, startTime + 0.2);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
 
         osc.connect(gain);
         gain.connect(this.masterGain);
+        osc.start(startTime);
+        osc.stop(startTime + 0.16);
+      }
 
+      playBaseHum(startTime, duration) {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(54, startTime);
+        osc.frequency.exponentialRampToValueAtTime(86, startTime + duration * 0.8);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(190, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.14, startTime + 0.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
         osc.start(startTime);
         osc.stop(startTime + duration + 0.05);
       }
 
-      playBridgeImpact(startTime) {
+      playAirlockThump(startTime) {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(125, startTime);
-        osc.frequency.exponentialRampToValueAtTime(34, startTime + 0.85);
+        osc.frequency.setValueAtTime(118, startTime);
+        osc.frequency.exponentialRampToValueAtTime(32, startTime + 0.75);
 
-        gain.gain.setValueAtTime(0.55, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.15);
+        gain.gain.setValueAtTime(0.5, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.05);
 
         osc.connect(gain);
         gain.connect(this.masterGain);
-
         osc.start(startTime);
-        osc.stop(startTime + 1.2);
+        osc.stop(startTime + 1.1);
       }
 
       play5sSequence(onStepChange) {
@@ -902,24 +772,24 @@
         this.isPlaying = true;
 
         const t0 = this.ctx.currentTime + 0.02;
-        this.playDrone(t0, 4.9);
-        this.playLockClunk(t0 + 0.35, 220);
-        this.playLockClunk(t0 + 0.75, 175);
+        this.playBaseHum(t0, 4.9);
+        this.playPneumaticBurst(t0 + 0.18, 0.24, 3400, 1400, 0.24, 6.5);
+        this.playPistonLatch(t0 + 0.36, 210, 0.26);
+        this.playPistonLatch(t0 + 0.74, 165, 0.24);
 
-        this.playHydraulicWhoosh(t0 + 1.1, 1.35, 650, 2200);
-        this.playEnergySweep(t0 + 1.25, 1.4);
+        this.playPneumaticBurst(t0 + 1.1, 0.65, 4200, 1650, 0.45, 4.8);
+        this.playPneumaticBurst(t0 + 1.65, 0.55, 2600, 1100, 0.28, 5.2);
 
-        this.playHydraulicWhoosh(t0 + 2.3, 1.55, 320, 1250);
-        this.playLockClunk(t0 + 3.45, 260);
+        this.playPneumaticBurst(t0 + 2.3, 1.15, 2100, 880, 0.36, 3.8);
+        this.playPistonLatch(t0 + 3.45, 240, 0.22);
+        this.playPneumaticBurst(t0 + 3.52, 0.32, 3800, 1500, 0.25, 6.0);
 
-        this.playBridgeImpact(t0 + 3.8);
-        this.playEnergySweep(t0 + 3.85, 1.15);
+        this.playAirlockThump(t0 + 3.8);
+        this.playPneumaticBurst(t0 + 3.85, 0.7, 2900, 950, 0.32, 4.0);
 
         const scheduleStep = (ms, step) => {
           const id = setTimeout(() => {
-            if (this.isPlaying && typeof onStepChange === 'function') {
-              onStepChange(step);
-            }
+            if (this.isPlaying && typeof onStepChange === 'function') onStepChange(step);
           }, ms);
           this.timers.push(id);
         };
@@ -939,7 +809,7 @@
           this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
           setTimeout(() => {
             if (this.masterGain && this.ctx && !this.isPlaying && !this.muted) {
-              this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+              this.masterGain.gain.setValueAtTime(0.72, this.ctx.currentTime);
             }
           }, 150);
         }
@@ -949,6 +819,13 @@
     const portalAudio = new SciFiPortalAudio();
     let portalExitTimer = null;
 
+    function setPortalStepVisual(step) {
+      [1, 2, 3, 4].forEach((n) => {
+        const img = document.getElementById(`portalImg${n}`);
+        if (img) img.classList.toggle('is-active', n === step);
+      });
+    }
+
     function applyPortalStep(step) {
       const stage = document.getElementById('portal-stage');
       const statusEl = document.getElementById('portalStatusText');
@@ -957,16 +834,20 @@
       stage.classList.remove('is-pushing', 'is-opening', 'is-breaching', 'is-exit');
 
       if (step === 1) {
-        if (statusEl) statusEl.textContent = 'กำลังเคลื่อนเข้าสู่ประตูหลัก...';
+        setPortalStepVisual(1);
+        if (statusEl) statusEl.textContent = 'STEP 01: LOCKED & CLOSED';
       } else if (step === 2) {
+        setPortalStepVisual(2);
         stage.classList.add('is-pushing');
-        if (statusEl) statusEl.textContent = 'ปลดผนึก / แสงตัดเริ่มแทรก...';
+        if (statusEl) statusEl.textContent = 'STEP 02: BREAKING SEAL / LIGHT LEAK';
       } else if (step === 3) {
+        setPortalStepVisual(3);
         stage.classList.add('is-pushing', 'is-opening');
-        if (statusEl) statusEl.textContent = 'บานประตูเลื่อนเปิดเห็นโครงสร้าง...';
+        if (statusEl) statusEl.textContent = 'STEP 03: MECHANICALLY RETRACTING';
       } else if (step === 4) {
+        setPortalStepVisual(4);
         stage.classList.add('is-pushing', 'is-opening', 'is-breaching');
-        if (statusEl) statusEl.textContent = 'พุ่งผ่านเข้าสู่สะพานเดินเรือ...';
+        if (statusEl) statusEl.textContent = 'STEP 04: FULLY OPEN / COMMAND BRIDGE';
       } else if (step === 'done') {
         stage.classList.add('is-exit');
         portalExitTimer = setTimeout(() => finishPortalStage(), 850);
@@ -987,14 +868,11 @@
       const controls = document.getElementById('portalControls');
       if (stage) stage.classList.remove('is-done', 'is-exit');
       if (controls) controls.classList.remove('is-done');
-
       applyPortalStep(1);
       portalAudio.play5sSequence(applyPortalStep);
     }
 
-    function skipPortalStage() {
-      finishPortalStage();
-    }
+    function skipPortalStage() { finishPortalStage(); }
 
     function togglePortalAudio() {
       const btn = document.getElementById('portalAudioBtn');
@@ -1007,18 +885,68 @@
       }
     }
 
+    function cropSheetTo4Steps() {
+      document.getElementById('portalSheetInput')?.click();
+    }
+
+    async function handlePortalSheetFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+
+      const hw = Math.floor(img.width / 2);
+      const hh = Math.floor(img.height / 2);
+      const trimY = Math.floor(hh * 0.09);
+
+      const specs = [
+        ['portal-step-01.jpg', 0, trimY, hw, hh - trimY, 'portalImg1'],
+        ['portal-step-02.jpg', hw, trimY, hw, hh - trimY, 'portalImg2'],
+        ['portal-step-03.jpg', 0, hh + trimY, hw, hh - trimY, 'portalImg3'],
+        ['portal-step-04.jpg', hw, hh + trimY, hw, hh - trimY, 'portalImg4'],
+      ];
+
+      for (const [name, sx, sy, sw, sh, targetId] of specs) {
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const targetImg = document.getElementById(targetId);
+        if (targetImg) targetImg.src = dataUrl;
+
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = name;
+        a.click();
+      }
+      document.getElementById('portalSvgFallback')?.classList.add('is-hidden');
+      URL.revokeObjectURL(url);
+    }
+
+    function detectSeparateStepImages() {
+      const probe = new Image();
+      probe.onload = () => {
+        hasSeparateStepImages = true;
+        document.getElementById('portalSvgFallback')?.classList.add('is-hidden');
+      };
+      probe.onerror = () => {
+        hasSeparateStepImages = false;
+        document.getElementById('portalSvgFallback')?.classList.remove('is-hidden');
+      };
+      probe.src = 'portal-step-01.jpg?t=' + Date.now();
+    }
+
     document.addEventListener('keydown', (e) => {
       const stage = document.getElementById('portal-stage');
-      if (e.key === 'Enter' && stage && !stage.classList.contains('is-done')) {
-        skipPortalStage();
-      }
+      if (e.key === 'Enter' && stage && !stage.classList.contains('is-done')) skipPortalStage();
     });
 
     document.addEventListener('pointerdown', function unlockPortalOnce() {
       const stage = document.getElementById('portal-stage');
-      if (stage && !stage.classList.contains('is-done') && !portalAudio.isPlaying) {
-        startPortalIntro();
-      }
+      if (stage && !stage.classList.contains('is-done') && !portalAudio.isPlaying) startPortalIntro();
       document.removeEventListener('pointerdown', unlockPortalOnce);
     }, { once: true });
 
@@ -1027,9 +955,7 @@
       document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
       const target = document.getElementById(`tab-${tabName}`);
       if (target) target.classList.add('active');
-      document.querySelectorAll('.nav-item').forEach((el) => {
-        el.classList.toggle('active', el.dataset.tab === tabName);
-      });
+      document.querySelectorAll('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.tab === tabName));
     }
 
     function updateLivePreview(inputId, previewId) {
@@ -1060,9 +986,7 @@
     }
 
     function clearStaffSelection(scope) {
-      document.querySelectorAll(`#${scope}_team_list input[type="checkbox"]`).forEach((cb) => {
-        cb.checked = false;
-      });
+      document.querySelectorAll(`#${scope}_team_list input[type="checkbox"]`).forEach((cb) => { cb.checked = false; });
     }
 
     function filterStaffList(scope, query) {
@@ -1091,16 +1015,11 @@
       if (modal) modal.classList.add('open');
     }
 
-    function closeModal() {
-      const modal = document.getElementById('reportModal');
-      if (modal) modal.classList.remove('open');
-    }
+    function closeModal() { document.getElementById('reportModal')?.classList.remove('open'); }
 
     function copyReportText() {
       const text = document.getElementById('reportModalBody')?.textContent || '';
-      if (navigator.clipboard && text) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
+      if (navigator.clipboard && text) navigator.clipboard.writeText(text).catch(() => {});
     }
 
     function changeMonth(delta) {
@@ -1108,9 +1027,7 @@
       const label = document.getElementById('current-view-month-label');
       const target = new Date();
       target.setMonth(target.getMonth() + viewMonthOffset);
-      if (label) {
-        label.textContent = target.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
-      }
+      if (label) label.textContent = target.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
     }
 
     function loadSheetsDataFromAppsScript() {
@@ -1142,6 +1059,7 @@
         sel.innerHTML = `<option value="">${ph}</option><option value="บางบอน 1">บางบอน 1</option><option value="บางบอน 2">บางบอน 2</option><option value="บางบอน 3">บางบอน 3</option>`;
       });
 
+      detectSeparateStepImages();
       startPortalIntro();
     });
   </script>
