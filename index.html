@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ส.ดพ.บางบอน V4.2.0 Dispatch</title>
   <link rel="stylesheet" href="background.css">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -46,7 +46,7 @@
     }
     body > * { position: relative; z-index: 1; }
 
-    /* Intro Stage: 4-Step Mechanical Airlock Breach (5s) */
+    /* Intro Stage: 4-Step Pneumatic Airlock Breach (5s) */
     #portal-stage {
       position: fixed;
       inset: 0;
@@ -74,13 +74,31 @@
       will-change: transform;
     }
     #portal-stage.is-pushing .portal-viewport {
-      transform: scale(1.14);
+      transform: scale(1.12);
     }
     #portal-stage.is-breaching .portal-viewport {
-      transform: scale(2.15);
+      transform: scale(2.05);
     }
 
-    .portal-layer {
+    .portal-step-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1);
+      transition: opacity 0.45s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .portal-step-img.is-active {
+      opacity: 1;
+    }
+    #portal-stage.is-breaching .portal-step-img.is-active {
+      transform: scale(1.12);
+    }
+
+    .portal-svg-fallback {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -88,48 +106,1049 @@
       object-fit: cover;
       pointer-events: none;
     }
+    .portal-svg-fallback.is-hidden {
+      display: none;
+    }
 
     .door-wing-left,
     .door-wing-right {
+      transform-box: view-box;
       transition: transform 1.55s cubic-bezier(0.22, 0.92, 0.28, 1);
       will-change: transform;
     }
+    .door-wing-left { transform-origin: 800px 450px; }
+    .door-wing-right { transform-origin: 800px 450px; }
     #portal-stage.is-opening .door-wing-left {
-      transform: translateX(-270px);
+      transform: translateX(-44%) scaleX(0.72);
     }
     #portal-stage.is-opening .door-wing-right {
-      transform: translateX(270px);
-    }
-
-    .seam-beam {
-      opacity: 0;
-      transition: opacity 0.6s ease, filter 0.6s ease;
-      filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.95));
-    }
-    #portal-stage.is-pushing .seam-beam {
-      opacity: 1;
-    }
-    #portal-stage.is-opening .seam-beam {
-      opacity: 0.25;
-    }
-
-    .airlock-mist {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      background:
-        radial-gradient(circle at 46% 52%, rgba(226, 232, 240, 0.22), transparent 22%),
-        radial-gradient(circle at 54% 52%, rgba(34, 211, 238, 0.18), transparent 26%);
-      transition: opacity 0.8s ease;
-    }
-    #portal-stage.is-pushing .airlock-mist,
-    #portal-stage.is-opening .airlock-mist {
-      opacity: 1;
+      transform: translateX(44%) scaleX(0.72);
     }
 
     .breach-flash {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 50%, rgba
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0%, rgba(165, 243, 252, 0.65) 35%, rgba(8, 15, 28, 0.92) 100%);
+      opacity: 0;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #portal-stage.is-breaching .breach-flash {
+      opacity: 1;
+    }
+    #portal-stage.is-exit .breach-flash {
+      opacity: 0;
+    }
+
+    .portal-hud {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(226, 232, 240, 0.25);
+      padding: 7px 18px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.4s ease;
+    }
+    #portal-stage.is-breaching .portal-hud {
+      opacity: 0;
+    }
+
+    .portal-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20010;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .portal-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(226, 232, 240, 0.35);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .glass-card {
+      position: relative;
+      background: linear-gradient(160deg, rgba(18, 26, 41, 0.86) 0%, rgba(9, 13, 21, 0.82) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.14), transparent);
+      opacity: 0.45;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      padding: 1px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #2dd4bf;
+      box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7);
+      animation: pulseGlow 2.2s infinite;
+      display: inline-block;
+    }
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7); }
+      70% { box-shadow: 0 0 0 9px rgba(45, 212, 191, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); }
+    }
+    #kpi-501, #kpi-leave, #kpi-official {
+      font-size: 1.5rem;
+      line-height: 1.1;
+      text-shadow: 0 0 16px currentColor;
+    }
+    .tab-content { display: none; animation: tabFade 0.22s ease-out; }
+    .tab-content.active { display: block; }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input, select {
+      width: 100%; padding: 12px; margin-top: 5px;
+      background-color: rgba(8, 13, 22, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 11px; color: #f8fafc;
+      box-sizing: border-box; font-size: 16px; transition: 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent-cyan);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 18px rgba(34, 211, 238, 0.12);
+    }
+    .live-review-box {
+      margin-top: 8px; padding: 10px;
+      background: rgba(2, 20, 12, 0.92);
+      border-left: 3px solid #22c55e;
+      font-family: monospace; font-size: 0.85em;
+      color: #4ade80; border-radius: 8px;
+    }
+    .staff-selector {
+      background: rgba(7, 11, 18, 0.88);
+      border-radius: 12px; padding: 12px; margin-top: 5px;
+      max-height: 220px; overflow-y: auto;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .staff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .staff-item {
+      display: flex; align-items: center; gap: 8px; font-size: 0.85em;
+      cursor: pointer; background: rgba(24, 34, 52, 0.78);
+      padding: 8px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .staff-item input { width: auto; margin-top: 0; transform: scale(1.2); }
+    .group-title {
+      font-size: 0.8em; color: var(--accent-amber);
+      margin: 12px 0 6px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+      padding-bottom: 2px; font-weight: bold;
+    }
+    .nav-bar {
+      position: fixed; bottom: 10px; left: 12px; right: 12px;
+      max-width: 560px; margin: 0 auto;
+      background: rgba(9, 14, 24, 0.88);
+      backdrop-filter: blur(18px);
+      height: 62px; display: flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: 18px;
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      z-index: 9999;
+    }
+    .nav-item {
+      flex: 1; height: 100%; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #94a3b8; font-size: 0.72em; cursor: pointer;
+      transition: 0.2s; -webkit-tap-highlight-color: transparent;
+    }
+    .nav-item.active {
+      color: #fff;
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.22), rgba(244, 63, 94, 0.18));
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.2);
+    }
+    .nav-item i { font-size: 1.25em; margin-bottom: 2px; }
+    .overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.86); display: none;
+      justify-content: center; align-items: center; z-index: 10000; padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal-container {
+      background: #0f172a; padding: 20px; border-radius: 18px;
+      width: 100%; max-width: 450px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      max-height: 85vh; display: flex; flex-direction: column;
+    }
+    .modal-body {
+      overflow-y: auto; flex-grow: 1; margin: 15px 0;
+      background: #020617; color: #4ade80; padding: 15px;
+      border-radius: 12px; font-family: 'Courier New', monospace;
+      white-space: pre-wrap; font-size: 0.92em;
+      border: 1px solid rgba(74, 222, 128, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <!-- PORTAL CONTROLS -->
+  <div id="portalControls" class="portal-controls">
+    <button type="button" id="portalAudioBtn" class="portal-btn" onclick="togglePortalAudio()">
+      <i class="fa-solid fa-volume-high mr-1"></i> เสียง: เปิด
+    </button>
+    <button type="button" class="portal-btn" onclick="cropSheetTo4Steps()">
+      <i class="fa-solid fa-crop mr-1"></i> ตัด 4 ภาพ
+    </button>
+    <button type="button" id="portalSkipBtn" class="portal-btn" onclick="skipPortalStage()">ข้าม (ENTER)</button>
+  </div>
+  <input type="file" id="portalSheetInput" accept="image/*" class="hidden" onchange="handlePortalSheetFile(event)">
+
+  <!-- PORTAL STAGE (4-Step Pneumatic Airlock Breach) -->
+  <div id="portal-stage" aria-hidden="true">
+    <div class="portal-viewport">
+      <!-- 4 ภาพแยก (วาง portal-step-01.jpg ... portal-step-04.jpg ไว้ข้าง index.html) -->
+      <img id="portalImg1" class="portal-step-img is-active" src="portal-step-01.jpg" alt="">
+      <img id="portalImg2" class="portal-step-img" src="portal-step-02.jpg" alt="">
+      <img id="portalImg3" class="portal-step-img" src="portal-step-03.jpg" alt="">
+      <img id="portalImg4" class="portal-step-img" src="portal-step-04.jpg" alt="">
+
+      <!-- Fallback SVG หากยังไม่มีไฟล์ภาพ 4 สเต็ป -->
+      <svg id="portalSvgFallback" class="portal-svg-fallback" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="gunmetal" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#334155" />
+            <stop offset="50%" stop-color="#182230" />
+            <stop offset="100%" stop-color="#0b1018" />
+          </linearGradient>
+        </defs>
+        <rect width="1600" height="900" fill="#070e18" />
+        <g class="door-wing-left door-panel-left">
+          <polygon points="360,185 800,185 800,715 360,715 245,565 245,335" fill="url(#gunmetal)" stroke="#475569" stroke-width="5" />
+          <line x1="794" y1="192" x2="794" y2="708" stroke="#22d3ee" stroke-width="5" />
+        </g>
+        <g class="door-wing-right door-panel-right">
+          <polygon points="800,185 1240,185 1355,335 1355,565 1240,715 800,715" fill="url(#gunmetal)" stroke="#475569" stroke-width="5" />
+          <line x1="806" y1="192" x2="806" y2="708" stroke="#fbbf24" stroke-width="5" />
+        </g>
+      </svg>
+    </div>
+    <div class="breach-flash"></div>
+    <div class="portal-hud">
+      <div class="text-[11px] tracking-[0.22em] text-cyan-200 uppercase">Bangbon Airlock Breach</div>
+      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">STEP 01: LOCKED &amp; CLOSED</div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="glass-card px-4 py-3 flex items-center justify-between text-white sticky top-0 z-40 rounded-none border-x-0 border-t-0">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl">🚒</span>
+      <div>
+        <h1 class="font-bold text-base leading-tight tracking-wide">ส.ดพ.บางบอน (สปภ. กทม.)</h1>
+        <p class="text-[11px] text-cyan-300 flex items-center gap-1.5">
+          <span class="status-dot"></span> DISPATCH CONSOLE V4.2.0
+        </p>
+      </div>
+    </div>
+    <div id="current-date" class="text-xs bg-slate-900/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-200">
+      กำลังโหลด...
+    </div>
+  </div>
+
+  <div class="p-4 max-w-xl mx-auto">
+    <!-- TAB HOME -->
+    <div id="tab-home" class="tab-content active">
+      <div class="glass-card p-5 rounded-2xl mb-4 text-center relative overflow-hidden">
+        <p class="text-cyan-300/80 text-xs uppercase tracking-widest">Emergency Reporting &amp; Roster</p>
+        <h2 class="text-xl font-bold mt-1 text-white">ส.ดพ.บางบอน (สปภ. กทม.)</h2>
+        <p id="last-sync-home" class="text-[11px] text-slate-400 mt-2">ซิงก์ตารางเวร: รอเชื่อมต่อระบบ...</p>
+      </div>
+
+      <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">เลือกประเภทงานเพื่อบันทึก</p>
+      <div class="grid grid-cols-1 gap-3">
+        <button type="button" onclick="switchTab('fire')" class="glass-card flex items-center gap-4 p-4 rounded-xl border-red-500/30 hover:border-red-400/70 text-left transition w-full cursor-pointer">
+          <div class="w-12 h-12 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 text-xl"><i class="fa-solid fa-fire"></i></div>
+          <div>
+            <h3 class="font-bold text-white text-base">รายงานเหตุเพลิงไหม้</h3>
+            <p class="text-xs text-slate-400 mt-0.5">บันทึกเพลิงไหม้อาคาร หญ้า และยานพาหนะ</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="switchTab('rescue')" class="glass-card flex items-center gap-4 p-4 rounded-xl border-amber-500/30 hover:border-amber-400/70 text-left transition w-full cursor-pointer">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl"><i class="fa-solid fa-snake"></i></div>
+          <div>
+            <h3 class="font-bold text-white text-base">ช่วยเหลือประชาชน / 501</h3>
+            <p class="text-xs text-slate-400 mt-0.5">จับงู, ตัวเงินตัวทอง, และบรรเทาภัยอื่นๆ</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="switchTab('schedule')" class="glass-card flex items-center gap-4 p-4 rounded-xl border-cyan-500/30 hover:border-cyan-400/70 text-left transition w-full cursor-pointer">
+          <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 text-xl"><i class="fa-solid fa-calendar-days"></i></div>
+          <div>
+            <h3 class="font-bold text-white text-base">ตารางเวรปฏิบัติหน้าที่</h3>
+            <p class="text-xs text-slate-400 mt-0.5">ตรวจสอบตารางเวรรายวันแบบกระจายตำแหน่ง 501</p>
+          </div>
+        </button>
+
+        <a href="https://www.bfrd199.com/map-disaster" target="_blank" rel="noopener noreferrer" class="glass-card flex items-center gap-4 p-4 rounded-xl border-blue-500/30 hover:border-blue-400/70 text-left transition w-full cursor-pointer" style="text-decoration: none;">
+          <div class="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-300 text-xl"><i class="fa-solid fa-map-location-dot"></i></div>
+          <div>
+            <h3 class="font-bold text-white text-base">แผนที่สาธารณภัย (สปภ.)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">ระบบฐานข้อมูลภูมิสารสนเทศและแผนที่แจ้งเหตุส่วนกลาง</p>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- TAB FIRE -->
+    <div id="tab-fire" class="tab-content">
+      <div class="flex items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-fire text-red-400 text-xl"></i>
+          <h2 class="text-lg font-bold text-white">บันทึกเหตุเพลิงไหม้</h2>
+        </div>
+        <span class="active-team-badge text-xs bg-amber-500/15 border border-amber-400/35 text-amber-300 px-2.5 py-1 rounded-lg font-bold">ชุดปฏิบัติการที่ 2</span>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label>📍 สถานที่เกิดเหตุ</label>
+          <input type="text" id="fire_place" placeholder="ระบุสถานที่..." oninput="updateLivePreview('fire_place', 'lp_fire_place')">
+          <div id="lp_fire_place" class="live-review-box">ตัวอย่าง: (ยังไม่ได้ระบุสถานที่)</div>
+        </div>
+
+        <div>
+          <label>🚒 รถที่ออกเหตุ (เลือกตามลำดับ)</label>
+          <div class="grid grid-cols-3 gap-2 mt-1">
+            <select id="fire_car1" class="car-select" data-placeholder="-- รถ 1 --"></select>
+            <select id="fire_car2" class="car-select" data-placeholder="-- รถ 2 --"></select>
+            <select id="fire_car3" class="car-select" data-placeholder="-- รถ 3 --"></select>
+            <select id="fire_car4" class="car-select" data-placeholder="-- รถ 4 --"></select>
+            <select id="fire_car5" class="car-select" data-placeholder="-- รถ 5 --"></select>
+          </div>
+        </div>
+
+        <div>
+          <label>⏰ บันทึกเวลาปฏิบัติการ</label>
+          <div class="grid grid-cols-2 gap-2 mt-1">
+            <div><span class="text-xs text-slate-400">รับแจ้ง</span><input type="time" id="f_t1"></div>
+            <div><span class="text-xs text-slate-400">แจ้งออก</span><input type="time" id="f_t2"></div>
+            <div><span class="text-xs text-slate-400">ว.10 หน้างาน</span><input type="time" id="f_t3"></div>
+            <div><span class="text-xs text-slate-400">เลิก ว.10</span><input type="time" id="f_t4"></div>
+          </div>
+          <div class="mt-2"><span class="text-xs text-slate-400">ว.10 กลับถึง ส.ดพ.</span><input type="time" id="f_t5"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="m-0">👥 ผู้ปฏิบัติหน้าที่ (ติ๊กเลือก)</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="changeTeam(currentTeam)" class="text-[11px] bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 px-2.5 py-1 rounded-lg cursor-pointer">เลือกชุดปัจจุบัน</button>
+              <button type="button" onclick="clearStaffSelection('fire')" class="text-[11px] bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg cursor-pointer">ล้าง</button>
+            </div>
+          </div>
+          <input type="text" placeholder="ค้นหารหัส เช่น บางบอน 2-" oninput="filterStaffList('fire', this.value)" class="text-sm py-2 mb-1">
+          <div class="staff-selector"><div id="fire_team_list">กำลังโหลดรายชื่อ...</div></div>
+        </div>
+
+        <div>
+          <label>📢 ผู้รายงานเหตุ</label>
+          <div class="staff-selector"><div id="fire_sender_list">กำลังโหลดรายชื่อ...</div></div>
+        </div>
+
+        <button type="button" class="w-full bg-red-600 hover:bg-red-500 text-white p-4 rounded-xl font-bold text-base mt-4 shadow-lg active:scale-95 transition cursor-pointer" onclick="prepareReport('fire')">
+          <i class="fa-solid fa-file-signature mr-2"></i> ตรวจสอบรายงานเพลิงไหม้
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB RESCUE -->
+    <div id="tab-rescue" class="tab-content">
+      <div class="flex items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-handshake-angle text-amber-400 text-xl"></i>
+          <h2 class="text-lg font-bold text-white">บันทึกช่วยเหลือประชาชน</h2>
+        </div>
+        <span class="active-team-badge text-xs bg-amber-500/15 border border-amber-400/35 text-amber-300 px-2.5 py-1 rounded-lg font-bold">ชุดปฏิบัติการที่ 2</span>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label>🐾 ชนิดสัตว์ / ประเภทเหตุ</label>
+          <select id="res_type_text" onchange="toggleOther()">
+            <option value="งูเหลือม">🐍 งูเหลือม</option>
+            <option value="งูเห่า">🐍 งูเห่า</option>
+            <option value="ตัวเงินตัวทอง">🦎 ตัวเงินตัวทอง</option>
+            <option value="เหตุอื่นๆ">🛠️ เหตุอื่นๆ</option>
+          </select>
+          <input type="text" id="res_type_other" style="display:none; margin-top:10px;" placeholder="ระบุเหตุอื่นๆ" oninput="updateLivePreview('res_type_other', 'lp_res_type')">
+          <div id="lp_res_type" class="live-review-box" style="display:none;"></div>
+        </div>
+
+        <div>
+          <label>📏 ขนาด / จำนวน</label>
+          <input type="text" id="res_len_text" placeholder="เช่น 2 เมตร หรือ 1 ตัว" oninput="updateLivePreview('res_len_text', 'lp_res_len')">
+          <div id="lp_res_len" class="live-review-box">ตัวอย่าง: (ยังไม่ได้ระบุขนาด)</div>
+        </div>
+
+        <div>
+          <label>📍 สถานที่เกิดเหตุ</label>
+          <input type="text" id="res_place" placeholder="บ้านเลขที่, ซอย, ถนน..." oninput="updateLivePreview('res_place', 'lp_res_place')">
+          <div id="lp_res_place" class="live-review-box">ตัวอย่าง: (ยังไม่ได้ระบุสถานที่)</div>
+        </div>
+
+        <div>
+          <label>🚒 รถที่ออกเหตุ</label>
+          <select id="res_car_single" class="car-select" data-placeholder="-- เลือกคันรถ --"></select>
+        </div>
+
+        <div>
+          <label>⏰ บันทึกเวลาปฏิบัติการ</label>
+          <div class="grid grid-cols-2 gap-2 mt-1">
+            <div><span class="text-xs text-slate-400">รับแจ้ง</span><input type="time" id="r_t1"></div>
+            <div><span class="text-xs text-slate-400">แจ้งออก</span><input type="time" id="r_t2"></div>
+            <div><span class="text-xs text-slate-400">ว.10 หน้างาน</span><input type="time" id="r_t3"></div>
+            <div><span class="text-xs text-slate-400">เลิก ว.10</span><input type="time" id="r_t4"></div>
+          </div>
+          <div class="mt-2"><span class="text-xs text-slate-400">ว.10 กลับถึง ส.ดพ.</span><input type="time" id="r_t5"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="m-0">👥 ผู้ปฏิบัติหน้าที่ (ติ๊กเลือก)</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="changeTeam(currentTeam)" class="text-[11px] bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 px-2.5 py-1 rounded-lg cursor-pointer">เลือกชุดปัจจุบัน</button>
+              <button type="button" onclick="clearStaffSelection('rescue')" class="text-[11px] bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg cursor-pointer">ล้าง</button>
+            </div>
+          </div>
+          <input type="text" placeholder="ค้นหารหัส เช่น บางบอน 2-" oninput="filterStaffList('rescue', this.value)" class="text-sm py-2 mb-1">
+          <div class="staff-selector"><div id="res_team_list">กำลังโหลดรายชื่อ...</div></div>
+        </div>
+
+        <div>
+          <label>📢 ผู้รายงานเหตุ</label>
+          <div class="staff-selector"><div id="res_sender_list">กำลังโหลดรายชื่อ...</div></div>
+        </div>
+
+        <button type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 p-4 rounded-xl font-bold text-base mt-4 shadow-lg active:scale-95 transition cursor-pointer" onclick="prepareReport('rescue')">
+          <i class="fa-solid fa-file-signature mr-2"></i> ตรวจสอบรายงานการช่วยเหลือ
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB SCHEDULE -->
+    <div id="tab-schedule" class="tab-content">
+      <div class="flex items-center justify-between gap-2 mb-3 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-calendar-days text-cyan-400 text-xl"></i>
+          <h2 class="text-lg font-bold text-white">ตารางเวรปฏิบัติหน้าที่</h2>
+        </div>
+        <button type="button" onclick="loadSheetsDataFromAppsScript(true)" class="text-xs bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+          <i id="sync-icon" class="fa-solid fa-rotate"></i> รีเฟรช
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="glass-card rounded-xl p-2.5 text-center border-cyan-500/25">
+          <div class="text-[10px] text-slate-400">กำลังพล 501</div>
+          <div id="kpi-501" class="text-lg font-bold text-emerald-400">-</div>
+        </div>
+        <div class="glass-card rounded-xl p-2.5 text-center border-amber-500/25">
+          <div class="text-[10px] text-slate-400">ลาหยุดวันนี้</div>
+          <div id="kpi-leave" class="text-lg font-bold text-rose-400">-</div>
+        </div>
+        <div class="glass-card rounded-xl p-2.5 text-center border-sky-500/25">
+          <div class="text-[10px] text-slate-400">ไปราชการ</div>
+          <div id="kpi-official" class="text-lg font-bold text-cyan-300">-</div>
+        </div>
+      </div>
+
+      <div class="glass-card border-cyan-500/35 rounded-2xl p-4 mb-4">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
+          <span class="text-sm font-bold text-cyan-300 flex items-center gap-1.5">
+            <span class="status-dot"></span> เวรปฏิบัติหน้าที่ประจำวันนี้
+          </span>
+          <span id="today-date-badge" class="text-xs bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-slate-200">กำลังโหลด...</span>
+        </div>
+        <div id="today-duty-details" class="grid grid-cols-2 gap-3 text-sm mb-3">
+          <div class="col-span-2 text-center py-4 text-slate-400">
+            <i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังดึงข้อมูลเวรวันนี้จากระบบ...
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-800">
+          <span class="text-xs font-bold text-rose-300 flex items-center gap-1 mb-1.5">
+            <i class="fa-solid fa-triangle-exclamation"></i> กำลังพลลาหยุด / ไปราชการประจำวันนี้
+          </span>
+          <div id="today-leave-display" class="text-xs text-slate-300 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+            <span class="text-slate-500">ตรวจสอบข้อมูล...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 mb-3">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+          <div class="w-full sm:w-auto flex items-center gap-2">
+            <span class="text-sm font-bold text-cyan-300 flex items-center gap-1">
+              <i class="fa-solid fa-users"></i> ชุด:
+            </span>
+            <select id="current-team-select" onchange="changeTeam(this.value)" class="bg-slate-950 text-white text-xs px-3 py-2 rounded-lg border border-slate-700">
+              <option value="1">ชุดปฏิบัติการที่ 1</option>
+              <option value="2" selected>ชุดปฏิบัติการที่ 2</option>
+              <option value="3">ชุดปฏิบัติการที่ 3</option>
+              <option value="4">ชุดปฏิบัติการที่ 4</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button type="button" onclick="changeMonth(-1)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i> ก่อนหน้า
+            </button>
+            <span id="current-view-month-label" class="bg-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold text-white border border-slate-800 min-w-[110px] text-center">
+              กำลังโหลด...
+            </span>
+            <button type="button" onclick="changeMonth(1)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1 cursor-pointer">
+              ถัดไป <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+        <div id="last-sync-schedule" class="text-[11px] text-slate-400 mt-2 text-right">อัปเดตล่าสุด: -</div>
+      </div>
+
+      <div id="schedule-grid" class="glass-card rounded-2xl p-4 text-xs text-slate-400 text-center">
+        รอข้อมูลตารางเวรรายเดือนจาก Apps Script / Supabase
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT MODAL -->
+  <div id="reportModal" class="overlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal-container">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-base">ตัวอย่างข้อความรายงาน</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="reportModalBody" class="modal-body"></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="copyReportText()" class="flex-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl cursor-pointer">คัดลอกรายงาน</button>
+        <button type="button" onclick="closeModal()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav-bar" aria-label="เมนูหลัก">
+    <div class="nav-item active" data-tab="home" onclick="switchTab('home')"><i class="fa-solid fa-house"></i><span>หน้าหลัก</span></div>
+    <div class="nav-item" data-tab="fire" onclick="switchTab('fire')"><i class="fa-solid fa-fire"></i><span>เพลิงไหม้</span></div>
+    <div class="nav-item" data-tab="rescue" onclick="switchTab('rescue')"><i class="fa-solid fa-snake"></i><span>501</span></div>
+    <div class="nav-item" data-tab="schedule" onclick="switchTab('schedule')"><i class="fa-solid fa-calendar-days"></i><span>ตารางเวร</span></div>
+  </nav>
+
+  <script>
+    // ใส่ URL ของ Google Apps Script Web App หรือ Supabase Endpoint ที่นี่ (ปล่อยว่างไว้จะใช้โหมดรอเชื่อมต่อ/CSV fallback)
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxT4OuIBIaaDctRNoB042_uXTNlKujsQbsGmWlS0MZMLA-pyvP8a7G-o1w5_FQSlw3P/exec";
+    const SHEET_ID = '1kYaiSf24Jb9wExhx8_HFcMK_fDQ2i_560gJu7qTm4Bg';
+    const SHEET_GID = '1560553920';
+
+    let currentTeam = 2;
+    let viewMonthOffset = 0;
+    let hasSeparateStepImages = false;
+
+    class SciFiPortalAudio {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.isPlaying = false;
+        this.muted = false;
+        this.timers = [];
+      }
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0.0001 : 0.72;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      setMuted(muted) {
+        this.muted = Boolean(muted);
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.72, this.ctx.currentTime, 0.03);
+        }
+      }
+      playPneumaticBurst(startTime, duration, startFreq, endFreq, peakGain = 0.42, q = 5.5) {
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const t = i / bufferSize;
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 1.65);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(520, startTime);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = q;
+        bp.frequency.setValueAtTime(startFreq, startTime);
+        bp.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        noise.connect(hp);
+        hp.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.masterGain);
+        noise.start(startTime);
+        noise.stop(startTime + duration + 0.04);
+      }
+      playPistonLatch(startTime, freq = 185, peakGain = 0.28) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(48, startTime + 0.11);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(startTime);
+        osc.stop(startTime + 0.16);
+      }
+      playBaseHum(startTime, duration) {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(54, startTime);
+        osc.frequency.exponentialRampToValueAtTime(86, startTime + duration * 0.8);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(190, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.14, startTime + 0.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.05);
+      }
+      playAirlockThump(startTime) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(118, startTime);
+        osc.frequency.exponentialRampToValueAtTime(32, startTime + 0.75);
+        gain.gain.setValueAtTime(0.5, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.05);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(startTime);
+        osc.stop(startTime + 1.1);
+      }
+      play5sSequence(onStepChange) {
+        this.stop();
+        this.ensureContext();
+        this.isPlaying = true;
+        const t0 = this.ctx.currentTime + 0.02;
+        this.playBaseHum(t0, 4.9);
+        this.playPneumaticBurst(t0 + 0.18, 0.24, 3400, 1400, 0.24, 6.5);
+        this.playPistonLatch(t0 + 0.36, 210, 0.26);
+        this.playPistonLatch(t0 + 0.74, 165, 0.24);
+        this.playPneumaticBurst(t0 + 1.1, 0.65, 4200, 1650, 0.45, 4.8);
+        this.playPneumaticBurst(t0 + 1.65, 0.55, 2600, 1100, 0.28, 5.2);
+        this.playPneumaticBurst(t0 + 2.3, 1.15, 2100, 880, 0.36, 3.8);
+        this.playPistonLatch(t0 + 3.45, 240, 0.22);
+        this.playPneumaticBurst(t0 + 3.52, 0.32, 3800, 1500, 0.25, 6.0);
+        this.playAirlockThump(t0 + 3.8);
+        this.playPneumaticBurst(t0 + 3.85, 0.7, 2900, 950, 0.32, 4.0);
+
+        const scheduleStep = (ms, step) => {
+          const id = setTimeout(() => {
+            if (this.isPlaying && typeof onStepChange === 'function') onStepChange(step);
+          }, ms);
+          this.timers.push(id);
+        };
+        scheduleStep(0, 1);
+        scheduleStep(1100, 2);
+        scheduleStep(2300, 3);
+        scheduleStep(3800, 4);
+        scheduleStep(5000, 'done');
+      }
+      stop() {
+        this.isPlaying = false;
+        this.timers.forEach((id) => clearTimeout(id));
+        this.timers = [];
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+          setTimeout(() => {
+            if (this.masterGain && this.ctx && !this.isPlaying && !this.muted) {
+              this.masterGain.gain.setValueAtTime(0.72, this.ctx.currentTime);
+            }
+          }, 150);
+        }
+      }
+    }
+
+    const portalAudio = new SciFiPortalAudio();
+    let portalExitTimer = null;
+    let portalFallbackTimer = null;
+
+    function setPortalStepVisual(step) {
+      [1, 2, 3, 4].forEach((n) => {
+        const img = document.getElementById(`portalImg${n}`);
+        if (img) img.classList.toggle('is-active', n === step);
+      });
+    }
+
+    function applyPortalStep(step) {
+      const stage = document.getElementById('portal-stage');
+      const statusEl = document.getElementById('portalStatusText');
+      if (!stage) return;
+      stage.classList.remove('is-pushing', 'is-opening', 'is-breaching', 'is-exit');
+      if (step === 1) {
+        setPortalStepVisual(1);
+        if (statusEl) statusEl.textContent = 'STEP 01: LOCKED & CLOSED';
+      } else if (step === 2) {
+        setPortalStepVisual(2);
+        stage.classList.add('is-pushing');
+        if (statusEl) statusEl.textContent = 'STEP 02: BREAKING SEAL / LIGHT LEAK';
+      } else if (step === 3) {
+        setPortalStepVisual(3);
+        stage.classList.add('is-pushing', 'is-opening');
+        if (statusEl) statusEl.textContent = 'STEP 03: MECHANICALLY RETRACTING';
+      } else if (step === 4) {
+        setPortalStepVisual(4);
+        stage.classList.add('is-pushing', 'is-opening', 'is-breaching');
+        if (statusEl) statusEl.textContent = 'STEP 04: FULLY OPEN / COMMAND BRIDGE';
+      } else if (step === 'done') {
+        stage.classList.add('is-exit');
+        portalExitTimer = setTimeout(() => finishPortalStage(), 850);
+      }
+    }
+
+    function finishPortalStage() {
+      clearTimeout(portalExitTimer);
+      clearTimeout(portalFallbackTimer);
+      portalAudio.stop();
+      const stage = document.getElementById('portal-stage');
+      const controls = document.getElementById('portalControls');
+      if (stage) stage.classList.add('is-done');
+      if (controls) controls.classList.add('is-done');
+    }
+
+    function startPortalIntro() {
+      const stage = document.getElementById('portal-stage');
+      const controls = document.getElementById('portalControls');
+      if (stage) stage.classList.remove('is-done', 'is-exit');
+      if (controls) controls.classList.remove('is-done');
+      applyPortalStep(1);
+
+      // เล่นลำดับภาพอัตโนมัติทันที (ไม่รอคลิก) ส่วนเสียงจะเปิดเต็มเมื่อผู้ใช้แตะหน้าจอ
+      clearTimeout(portalFallbackTimer);
+      const t2 = setTimeout(() => { if (!portalAudio.isPlaying) applyPortalStep(2); }, 1100);
+      const t3 = setTimeout(() => { if (!portalAudio.isPlaying) applyPortalStep(3); }, 2300);
+      const t4 = setTimeout(() => { if (!portalAudio.isPlaying) applyPortalStep(4); }, 3800);
+      const tDone = setTimeout(() => { if (!portalAudio.isPlaying) applyPortalStep('done'); }, 5000);
+      portalFallbackTimer = setTimeout(() => finishPortalStage(), 6500);
+      stage._fallbackTimers = [t2, t3, t4, tDone];
+
+      try {
+        portalAudio.play5sSequence((step) => {
+          [t2, t3, t4, tDone].forEach(clearTimeout);
+          applyPortalStep(step);
+        });
+      } catch (_) {
+        // Autoplay policy บนเบราว์เซอร์จะถูกปลดล็อกเมื่อ pointerdown
+      }
+    }
+
+    function skipPortalStage() {
+      const stage = document.getElementById('portal-stage');
+      if (stage && stage._fallbackTimers) stage._fallbackTimers.forEach(clearTimeout);
+      finishPortalStage();
+    }
+
+    function togglePortalAudio() {
+      const btn = document.getElementById('portalAudioBtn');
+      const nextMuted = !portalAudio.muted;
+      portalAudio.setMuted(nextMuted);
+      if (btn) {
+        btn.innerHTML = nextMuted
+          ? '<i class="fa-solid fa-volume-xmark mr-1"></i> เสียง: ปิด'
+          : '<i class="fa-solid fa-volume-high mr-1"></i> เสียง: เปิด';
+      }
+    }
+
+    function cropSheetTo4Steps() {
+      document.getElementById('portalSheetInput')?.click();
+    }
+
+    async function handlePortalSheetFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const hw = Math.floor(img.width / 2);
+      const hh = Math.floor(img.height / 2);
+      const trimY = Math.floor(hh * 0.09);
+      const specs = [
+        ['portal-step-01.jpg', 0, trimY, hw, hh - trimY, 'portalImg1'],
+        ['portal-step-02.jpg', hw, trimY, hw, hh - trimY, 'portalImg2'],
+        ['portal-step-03.jpg', 0, hh + trimY, hw, hh - trimY, 'portalImg3'],
+        ['portal-step-04.jpg', hw, hh + trimY, hw, hh - trimY, 'portalImg4']
+      ];
+      for (const [name, sx, sy, sw, sh, targetId] of specs) {
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const targetImg = document.getElementById(targetId);
+        if (targetImg) targetImg.src = dataUrl;
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = name;
+        a.click();
+      }
+      document.getElementById('portalSvgFallback')?.classList.add('is-hidden');
+      URL.revokeObjectURL(url);
+    }
+
+    function detectSeparateStepImages() {
+      const probe = new Image();
+      probe.onload = () => {
+        hasSeparateStepImages = true;
+        document.getElementById('portalSvgFallback')?.classList.add('is-hidden');
+      };
+      probe.onerror = () => {
+        hasSeparateStepImages = false;
+        document.getElementById('portalSvgFallback')?.classList.remove('is-hidden');
+      };
+      probe.src = 'portal-step-01.jpg?t=' + Date.now();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const stage = document.getElementById('portal-stage');
+      if (e.key === 'Enter' && stage && !stage.classList.contains('is-done')) skipPortalStage();
+    });
+    document.addEventListener('pointerdown', function unlockPortalOnce() {
+      const stage = document.getElementById('portal-stage');
+      if (stage && !stage.classList.contains('is-done')) {
+        portalAudio.ensureContext();
+        if (!portalAudio.isPlaying) startPortalIntro();
+      }
+      document.removeEventListener('pointerdown', unlockPortalOnce);
+    }, { once: true });
+
+    // UI Helpers & Dispatch Functions
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.tab === tabName));
+    }
+
+    function updateLivePreview(inputId, previewId) {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      if (!input || !preview) return;
+      const val = input.value.trim();
+      preview.textContent = val ? `ตัวอย่าง: ${val}` : 'ตัวอย่าง: (ยังไม่ได้ระบุข้อมูล)';
+    }
+
+    function toggleOther() {
+      const sel = document.getElementById('res_type_text');
+      const other = document.getElementById('res_type_other');
+      const lp = document.getElementById('lp_res_type');
+      if (!sel || !other || !lp) return;
+      const show = sel.value === 'เหตุอื่นๆ';
+      other.style.display = show ? 'block' : 'none';
+      lp.style.display = show ? 'block' : 'none';
+    }
+
+    function changeTeam(team) {
+      currentTeam = Number(team) || 2;
+      document.querySelectorAll('.active-team-badge').forEach((el) => {
+        el.textContent = `ชุดปฏิบัติการที่ ${currentTeam}`;
+      });
+      const sel = document.getElementById('current-team-select');
+      if (sel) sel.value = String(currentTeam);
+      loadSheetsDataFromAppsScript(false);
+    }
+
+    function clearStaffSelection(scope) {
+      document.querySelectorAll(`#${scope}_team_list input[type="checkbox"]`).forEach((cb) => { cb.checked = false; });
+    }
+
+    function filterStaffList(scope, query) {
+      const q = (query || '').trim().toLowerCase();
+      document.querySelectorAll(`#${scope}_team_list .staff-item`).forEach((item) => {
+        item.style.display = item.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function prepareReport(type) {
+      const isFire = type === 'fire';
+      const place = document.getElementById(isFire ? 'fire_place' : 'res_place')?.value.trim() || '-';
+      const t1 = document.getElementById(isFire ? 'f_t1' : 'r_t1')?.value || '-';
+      const t2 = document.getElementById(isFire ? 'f_t2' : 'r_t2')?.value || '-';
+      const t3 = document.getElementById(isFire ? 'f_t3' : 'r_t3')?.value || '-';
+      const t4 = document.getElementById(isFire ? 'f_t4' : 'r_t4')?.value || '-';
+      const t5 = document.getElementById(isFire ? 'f_t5' : 'r_t5')?.value || '-';
+      const text = isFire
+        ? `รายงานเหตุเพลิงไหม้ (ส.ดพ.บางบอน)\nสถานที่: ${place}\nเวลา: รับแจ้ง ${t1} | ออก ${t2} | ว.10 ${t3} | เลิก ${t4} | กลับ ${t5}`
+        : `รายงานช่วยเหลือ 501 (ส.ดพ.บางบอน)\nประเภท: ${document.getElementById('res_type_text')?.value || '-'}\nขนาด/จำนวน: ${document.getElementById('res_len_text')?.value || '-'}\nสถานที่: ${place}\nเวลา: รับแจ้ง ${t1} | ออก ${t2} | ว.10 ${t3} | เลิก ${t4} | กลับ ${t5}`;
+      const body = document.getElementById('reportModalBody');
+      const modal = document.getElementById('reportModal');
+      if (body) body.textContent = text;
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('reportModal')?.classList.remove('open'); }
+
+    function copyReportText() {
+      const text = document.getElementById('reportModalBody')?.textContent || '';
+      if (navigator.clipboard && text) navigator.clipboard.writeText(text).catch(() => {});
+    }
+
+    function changeMonth(delta) {
+      viewMonthOffset += Number(delta) || 0;
+      const label = document.getElementById('current-view-month-label');
+      const target = new Date();
+      target.setMonth(target.getMonth() + viewMonthOffset);
+      if (label) label.textContent = target.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+      loadSheetsDataFromAppsScript(false);
+    }
+
+    function renderScheduleData(data) {
+      const kpi501 = document.getElementById('kpi-501');
+      const kpiLeave = document.getElementById('kpi-leave');
+      const kpiOfficial = document.getElementById('kpi-official');
+      const todayDuty = document.getElementById('today-duty-details');
+      const todayLeave = document.getElementById('today-leave-display');
+      const grid = document.getElementById('schedule-grid');
+
+      if (kpi501) kpi501.textContent = data?.kpi?.duty501 ?? '-';
+      if (kpiLeave) kpiLeave.textContent = data?.kpi?.leave ?? '-';
+      if (kpiOfficial) kpiOfficial.textContent = data?.kpi?.official ?? '-';
+
+      if (todayDuty && Array.isArray(data?.todayDuty) && data.todayDuty.length) {
+        todayDuty.innerHTML = data.todayDuty.map((item) => `
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[11px] text-cyan-300 font-bold">${item.role || 'เวร'}</div>
+            <div class="text-white text-xs mt-0.5">${item.name || '-'}</div>
+          </div>
+        `).join('');
+      }
+
+      if (todayLeave) {
+        todayLeave.textContent = Array.isArray(data?.leaveList) && data.leaveList.length
+          ? data.leaveList.join(', ')
+          : 'ไม่มีรายการลาหยุด / ไปราชการ';
+      }
+
+      if (grid && Array.isArray(data?.rows) && data.rows.length) {
+        grid.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-700 text-cyan-300">
+                  ${data.headers.map((h) => `<th class="p-1.5 whitespace-nowrap">${h}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${data.rows.map((r) => `<tr class="border-b border-slate-800/70">${r.map((c) => `<td class="p-1.5 whitespace-nowrap">${c}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    async function loadSheetsDataFromAppsScript(force = false) {
+      const icon = document.getElementById('sync-icon');
+      const syncHome = document.getElementById('last-sync-home');
+      const syncSch = document.getElementById('last-sync-schedule');
+      const todayDuty = document.getElementById('today-duty-details');
+      const grid = document.getElementById('schedule-grid');
+
+      if (icon) icon.classList.add('fa-spin');
+      try {
+        let payload = null;
+        if (APPS_SCRIPT_URL) {
+          const url = `${APPS_SCRIPT_URL}?team=${encodeURIComponent(currentTeam)}&monthOffset=${encodeURIComponent(viewMonthOffset)}&force=${force ? 1 : 0}`;
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          payload = await res.json();
+          renderScheduleData(payload);
+        } else {
+          // Fallback: ลองอ่าน Google Sheet CSV แบบ public ถ้าแชร์ไว้
+          const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
+          const res = await fetch(csvUrl);
+          if (!res.ok) throw new Error('ยังไม่ได้ตั้งค่า APPS_SCRIPT_URL หรือชีตไม่ได้เปิดสาธารณะ');
+          const csvText = await res.text();
+          const lines = csvText.trim().split(/\r?\n/).map((line) => line.split(',').map((c) => c.replace(/^"|"$/g, '')));
+          const headers = lines[0] || [];
+          const rows = lines.slice(1, 30);
+          renderScheduleData({ headers, rows, kpi: { duty501: '-', leave: '-', official: '-' }, leaveList: [] });
+        }
+
+        const nowText = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        if (syncHome) syncHome.textContent = `ซิงก์ตารางเวร: ล่าสุด ${nowText} น.`;
+        if (syncSch) syncSch.textContent = `อัปเดตล่าสุด: ${nowText} น.`;
+      } catch (err) {
+        if (syncHome) syncHome.textContent = `ซิงก์ตารางเวร: รอเชื่อมต่อ (${err.message})`;
+        if (syncSch) syncSch.textContent = `อัปเดตล่าสุด: เชื่อมต่อไม่สำเร็จ`;
+        if (todayDuty) todayDuty.innerHTML = `<div class="col-span-2 text-center py-3 text-amber-300 text-xs">ยังไม่ได้เชื่อม APPS_SCRIPT_URL หรือชีตยังไม่เปิดสิทธิ์อ่าน</div>`;
+        if (grid) grid.textContent = 'รอข้อมูลตารางเวรรายเดือนจาก Apps Script / Supabase';
+      } finally {
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const dateEl = document.getElementById('current-date');
+      const badgeEl = document.getElementById('today-date-badge');
+      const monthEl = document.getElementById('current-view-month-label');
+      const now = new Date();
+      const thDate = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+      const thMonth = now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+      if (dateEl) dateEl.textContent = thDate;
+      if (badgeEl) badgeEl.textContent = thDate;
+      if (monthEl) monthEl.textContent = thMonth;
+
+      document.querySelectorAll('.car-select').forEach((sel) => {
+        const ph = sel.dataset.placeholder || '-- เลือก --';
+        sel.innerHTML = `<option value="">${ph}</option><option value="บางบอน 1">บางบอน 1</option><option value="บางบอน 2">บางบอน 2</option><option value="บางบอน 3">บางบอน 3</option>`;
+      });
+
+      detectSeparateStepImages();
+      startPortalIntro();
+      loadSheetsDataFromAppsScript(false);
+    });
+  </script>
+</body>
+</html>
