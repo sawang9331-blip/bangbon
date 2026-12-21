@@ -500,7 +500,7 @@
       </div>
 
       <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">ตารางเวรรวมทั้งหมด (ไฮไลต์คอลัมน์วันนี้)</p>
-      <div class="glass-card w-full overflow-auto rounded-2xl mb-3" style="height: calc(100vh - 460px); min-height: 240px;">
+      <div id="sheet-scroll-wrap" class="glass-card w-full overflow-auto rounded-2xl mb-3" style="height: calc(100vh - 460px); min-height: 240px;">
         <div id="sheet-data-container" class="w-full text-slate-200 text-xs p-1">
           <div class="text-center py-8 text-slate-400">
             <i class="fa-solid fa-spinner fa-spin mr-2"></i>ระบบกำลังเตรียมข้อมูลตารางเวร...
@@ -616,6 +616,19 @@
       return `วันที่ ${d.getDate()} ${thaiMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
     }
 
+    function scrollScheduleToToday() {
+      if (currentMonthOffset !== 0) return;
+      const wrap = document.getElementById('sheet-scroll-wrap');
+      if (!wrap) return;
+      const todayCell = wrap.querySelector('[data-today-col="1"]');
+      if (!todayCell) return;
+      requestAnimationFrame(() => {
+        const stickyWidth = 140;
+        const targetLeft = Math.max(0, todayCell.offsetLeft - stickyWidth - Math.floor(wrap.clientWidth * 0.35));
+        wrap.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      });
+    }
+
     function switchTab(tabId) {
       document.querySelectorAll('.tab-content').forEach(tab => tab.style.display = 'none');
       document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -623,6 +636,9 @@
       if (targetTab) targetTab.style.display = 'block';
       const targetNav = document.getElementById('nav-' + tabId);
       if (targetNav) targetNav.classList.add('active');
+      if (tabId === 'schedule') {
+        setTimeout(scrollScheduleToToday, 80);
+      }
     }
 
     function changeMonth(offsetDirection) {
@@ -756,13 +772,19 @@
           }
 
           const textAlign = cellIndex === 0 ? 'text-left font-bold px-2 sticky left-0 bg-slate-950 z-10' : 'text-center';
+          const todayAttr = (isTodayCol && isHeader) ? ' data-today-col="1"' : '';
           const tag = isHeader ? 'th' : 'td';
-          html += `<${tag} class="${textAlign}" style="${bgStyle}">${cellValue}</${tag}>`;
+          html += `<${tag} class="${textAlign}"${todayAttr} style="${bgStyle}">${cellValue}</${tag}>`;
         });
         html += '</tr>';
       });
       html += '</table></div>';
       container.innerHTML = html;
+
+      const scheduleTab = document.getElementById('tab-schedule');
+      if (scheduleTab && scheduleTab.style.display !== 'none') {
+        scrollScheduleToToday();
+      }
     }
 
     function updateLivePreview(inputId, outputId) {
