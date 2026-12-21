@@ -46,14 +46,15 @@
     }
     body > * { position: relative; z-index: 1; }
 
-    /* Intro Stage: Hex Corridor Door -> Orbital Bridge Bay -> Dispatch Console */
+    /* Intro Stage: 5s Corridor Push -> Breach Flash -> Console */
     #portal-stage {
       position: fixed;
       inset: 0;
       z-index: 20000;
       overflow: hidden;
-      background: #020611;
-      transition: opacity 0.65s ease;
+      background: #050911;
+      opacity: 1;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #portal-stage.is-exit {
       opacity: 0;
@@ -64,78 +65,91 @@
       display: none;
     }
 
-    .bridge-bay {
-      position: absolute;
-      inset: 0;
-      transform: scale(1.08);
-      transition: transform 2.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    #portal-stage.is-open .bridge-bay {
-      transform: scale(1);
-    }
-
-    .corridor-layer {
+    .corridor-camera {
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1400px;
-      transition: opacity 0.75s ease 1.35s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: scale(1);
+      transition: transform 3.8s cubic-bezier(0.18, 0.88, 0.25, 1);
+      will-change: transform;
     }
-    #portal-stage.is-open .corridor-layer {
-      transform: scale(1.45);
-      opacity: 0;
+    #portal-stage.is-pushing .corridor-camera {
+      transform: scale(1.26);
+    }
+    #portal-stage.is-breaching .corridor-camera {
+      transform: scale(2.35);
     }
 
-    .hex-door-svg {
-      width: min(108vw, 960px);
-      height: min(100vh, 720px);
-      filter: drop-shadow(0 0 36px rgba(34, 211, 238, 0.28));
+    .corridor-svg {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
     }
-    .hex-door-left,
-    .hex-door-right,
-    .hex-rift-bolt {
-      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+
+    .door-panel-left,
+    .door-panel-right {
+      transition: transform 1.65s cubic-bezier(0.25, 0.9, 0.3, 1);
+      will-change: transform;
     }
-    #portal-stage.is-charging .hex-rift-bolt {
-      filter: drop-shadow(0 0 18px #67e8f9) drop-shadow(0 0 34px #22d3ee);
+    #portal-stage.is-opening .door-panel-left {
+      transform: translateX(-165px);
     }
-    #portal-stage.is-open .hex-door-left {
-      transform: translateX(-220px) scale(1.12);
+    #portal-stage.is-opening .door-panel-right {
+      transform: translateX(165px);
+    }
+
+    .floor-reflection {
+      opacity: 0.15;
+      transition: opacity 1.4s ease, transform 1.6s ease;
+    }
+    #portal-stage.is-opening .floor-reflection {
+      opacity: 0.92;
+    }
+
+    .breach-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 52%, rgba(255, 252, 238, 0.98) 0%, rgba(224, 242, 254, 0.85) 28%, rgba(56, 189, 248, 0.35) 58%, rgba(255, 255, 255, 0.95) 100%);
       opacity: 0;
+      transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    #portal-stage.is-open .hex-door-right {
-      transform: translateX(220px) scale(1.12);
-      opacity: 0;
+    #portal-stage.is-breaching .breach-flash {
+      opacity: 1;
     }
-    #portal-stage.is-open .hex-rift-bolt {
-      transform: scaleX(3.2) scaleY(1.15);
+    #portal-stage.is-exit .breach-flash {
       opacity: 0;
     }
 
     .portal-hud {
       position: absolute;
-      bottom: 26px;
+      bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 5;
       text-align: center;
       pointer-events: none;
       background: rgba(2, 6, 23, 0.72);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      padding: 8px 18px;
+      border: 1px solid rgba(226, 232, 240, 0.25);
+      padding: 7px 18px;
       border-radius: 999px;
       backdrop-filter: blur(8px);
+      transition: opacity 0.4s ease;
+    }
+    #portal-stage.is-breaching .portal-hud {
+      opacity: 0;
     }
     .portal-skip-btn {
       position: fixed;
       top: 16px;
       right: 16px;
       z-index: 20010;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(34, 211, 238, 0.5);
-      color: #67e8f9;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(226, 232, 240, 0.35);
+      color: #f8fafc;
       font-size: 12px;
       font-weight: 700;
       padding: 7px 14px;
@@ -297,121 +311,78 @@
   </style>
 </head>
 <body>
-  <!-- PORTAL STAGE -->
+  <!-- PORTAL STAGE (5s Corridor Breach) -->
   <button type="button" id="portalSkipBtn" class="portal-skip-btn" onclick="skipPortalStage()">ข้าม (ENTER)</button>
   <div id="portal-stage" aria-hidden="true">
-    <!-- Interior Bay (ดัดแปลงจากแนวสะพานเดินเรือขอบดาวเคราะห์) -->
-    <svg class="bridge-bay" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="bayCeiling" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#051324" />
-          <stop offset="65%" stop-color="#0c243b" />
-          <stop offset="100%" stop-color="#07121f" />
-        </linearGradient>
-        <linearGradient id="bayDeck" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0a1929" />
-          <stop offset="45%" stop-color="#132c45" />
-          <stop offset="100%" stop-color="#030711" />
-        </linearGradient>
-        <radialGradient id="planetGlow" cx="50%" cy="68%" r="48%">
-          <stop offset="0%" stop-color="#e0f2fe" />
-          <stop offset="28%" stop-color="#38bdf8" />
-          <stop offset="62%" stop-color="#0369a1" />
-          <stop offset="100%" stop-color="#020617" />
-        </radialGradient>
-        <linearGradient id="hexLamp" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#bae6fd" />
-          <stop offset="100%" stop-color="#22d3ee" />
-        </linearGradient>
-      </defs>
-
-      <rect width="1600" height="540" fill="url(#bayCeiling)" />
-      <!-- Viewport / Orbital Horizon -->
-      <path d="M240,260 L1360,260 L1470,545 L130,545 Z" fill="#020817" stroke="#22d3ee" stroke-width="4" opacity="0.9" />
-      <ellipse cx="800" cy="730" rx="760" ry="300" fill="url(#planetGlow)" />
-      <path d="M160,520 Q800,375 1440,520" fill="none" stroke="#7dd3fc" stroke-width="7" opacity="0.85" />
-      <!-- Viewport Mullions -->
-      <polygon points="560,260 635,260 580,545 495,545" fill="#071221" stroke="#38bdf8" stroke-width="2" />
-      <polygon points="965,260 1040,260 1105,545 1020,545" fill="#071221" stroke="#38bdf8" stroke-width="2" />
-
-      <!-- Hexagonal Overhead Panels -->
-      <polygon points="695,0 905,0 855,98 745,98" fill="url(#hexLamp)" opacity="0.9" />
-      <polygon points="735,126 865,126 832,188 768,188" fill="url(#hexLamp)" opacity="0.78" />
-      <polygon points="765,208 835,208 815,244 785,244" fill="url(#hexLamp)" opacity="0.65" />
-
-      <!-- Side Ribs -->
-      <path d="M0,120 L195,250 L150,550 L0,690 Z" fill="#071526" stroke="#22d3ee" stroke-width="2.5" opacity="0.92" />
-      <path d="M1600,120 L1405,250 L1450,550 L1600,690 Z" fill="#071526" stroke="#22d3ee" stroke-width="2.5" opacity="0.92" />
-      <line x1="90" y1="210" x2="310" y2="210" stroke="#22d3ee" stroke-width="6" opacity="0.75" />
-      <line x1="1290" y1="210" x2="1510" y2="210" stroke="#22d3ee" stroke-width="6" opacity="0.75" />
-
-      <!-- Reflective Deck -->
-      <rect y="545" width="1600" height="355" fill="url(#bayDeck)" />
-      <line x1="0" y1="545" x2="1600" y2="545" stroke="#67e8f9" stroke-width="3" opacity="0.7" />
-      <ellipse cx="800" cy="610" rx="440" ry="48" fill="#38bdf8" opacity="0.16" />
-    </svg>
-
-    <!-- Hexagonal Tunnel Doors (ดัดแปลงจากแนวประตูกระแทกหกเหลี่ยม) -->
-    <div class="corridor-layer">
-      <svg class="hex-door-svg" viewBox="0 0 1000 700">
+    <div class="corridor-camera">
+      <svg class="corridor-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
-          <linearGradient id="tunnelMetal" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#1e293b" />
-            <stop offset="50%" stop-color="#0f172a" />
-            <stop offset="100%" stop-color="#020617" />
+          <linearGradient id="metalWall" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2c3748" />
+            <stop offset="55%" stop-color="#141b24" />
+            <stop offset="100%" stop-color="#070b11" />
           </linearGradient>
-          <linearGradient id="neonCyan" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#67e8f9" />
-            <stop offset="100%" stop-color="#0284c7" />
+          <linearGradient id="deckGloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#111824" />
+            <stop offset="35%" stop-color="#1d2736" />
+            <stop offset="100%" stop-color="#04070d" />
+          </linearGradient>
+          <radialGradient id="breachLight" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="35%" stop-color="#fef9c3" stop-opacity="0.95" />
+            <stop offset="68%" stop-color="#7dd3fc" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="sideBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="50%" stop-color="#bae6fd" />
+            <stop offset="100%" stop-color="#38bdf8" />
           </linearGradient>
         </defs>
 
-        <!-- Outer Hex Frame -->
-        <polygon points="240,35 760,35 965,350 760,665 240,665 35,350" fill="#050b16" stroke="#22d3ee" stroke-width="5" />
-        <polygon points="325,145 675,145 815,350 675,555 325,555 185,350" fill="#091322" stroke="#38bdf8" stroke-width="3" />
+        <!-- Ceiling & Side Perspective Walls -->
+        <rect width="1600" height="900" fill="#070c14" />
+        <polygon points="0,0 560,255 560,575 0,900" fill="url(#metalWall)" />
+        <polygon points="1600,0 1040,255 1040,575 1600,900" fill="url(#metalWall)" />
+        <polygon points="0,0 1600,0 1040,255 560,255" fill="#0f1723" />
 
-        <!-- Top / Bottom LED Ticks -->
-        <g fill="#22d3ee" opacity="0.88">
-          <rect x="415" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
-          <rect x="445" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
-          <rect x="475" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
-          <rect x="505" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
-          <rect x="535" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
-          <rect x="565" y="162" width="14" height="28" rx="2" transform="skewX(-22)" />
+        <!-- Overhead Ribs & Strip Lights -->
+        <g fill="#1e293b" opacity="0.85">
+          <polygon points="180,0 240,0 605,255 582,255" />
+          <polygon points="420,0 470,0 675,255 658,255" />
+          <polygon points="1420,0 1360,0 995,255 1018,255" />
+          <polygon points="1180,0 1130,0 925,255 942,255" />
         </g>
+        <rect x="655" y="135" width="290" height="12" rx="4" fill="url(#sideBar)" opacity="0.8" />
+        <rect x="145" y="340" width="18" height="170" rx="6" fill="url(#sideBar)" opacity="0.78" />
+        <rect x="1437" y="340" width="18" height="170" rx="6" fill="url(#sideBar)" opacity="0.78" />
 
-        <!-- Left Hex Door Half -->
-        <g class="hex-door-left">
-          <polygon points="355,185 500,185 500,515 355,515 255,350" fill="url(#tunnelMetal)" stroke="#22d3ee" stroke-width="3" />
-          <line x1="335" y1="230" x2="380" y2="230" stroke="#67e8f9" stroke-width="6" />
-          <line x1="315" y1="350" x2="375" y2="350" stroke="#38bdf8" stroke-width="6" />
-          <line x1="335" y1="470" x2="380" y2="470" stroke="#67e8f9" stroke-width="6" />
+        <!-- Glossy Deck & Reflection -->
+        <polygon points="0,900 560,575 1040,575 1600,900" fill="url(#deckGloss)" />
+        <polygon class="floor-reflection" points="575,575 1025,575 1290,900 310,900" fill="url(#breachLight)" />
+
+        <!-- Light Behind Doorway -->
+        <rect x="560" y="255" width="480" height="320" fill="url(#breachLight)" />
+
+        <!-- Retracting Airlock Doors -->
+        <g class="door-panel-left">
+          <rect x="560" y="255" width="240" height="320" fill="#182230" stroke="#475569" stroke-width="3" />
+          <rect x="588" y="290" width="180" height="110" fill="#0f1722" stroke="#334155" stroke-width="2" />
+          <rect x="588" y="425" width="180" height="115" fill="#0f1722" stroke="#334155" stroke-width="2" />
+          <line x1="796" y1="262" x2="796" y2="568" stroke="#f8fafc" stroke-width="4" opacity="0.9" />
         </g>
-
-        <!-- Right Hex Door Half -->
-        <g class="hex-door-right">
-          <polygon points="500,185 645,185 745,350 645,515 500,515" fill="url(#tunnelMetal)" stroke="#22d3ee" stroke-width="3" />
-          <line x1="620" y1="230" x2="665" y2="230" stroke="#67e8f9" stroke-width="6" />
-          <line x1="625" y1="350" x2="685" y2="350" stroke="#38bdf8" stroke-width="6" />
-          <line x1="620" y1="470" x2="665" y2="470" stroke="#67e8f9" stroke-width="6" />
+        <g class="door-panel-right">
+          <rect x="800" y="255" width="240" height="320" fill="#182230" stroke="#475569" stroke-width="3" />
+          <rect x="832" y="290" width="180" height="110" fill="#0f1722" stroke="#334155" stroke-width="2" />
+          <rect x="832" y="425" width="180" height="115" fill="#0f1722" stroke="#334155" stroke-width="2" />
+          <line x1="804" y1="262" x2="804" y2="568" stroke="#f8fafc" stroke-width="4" opacity="0.9" />
         </g>
-
-        <!-- Floor Grate -->
-        <polygon points="325,555 675,555 835,700 165,700" fill="#06101e" stroke="#22d3ee" stroke-width="2" opacity="0.85" />
-        <g stroke="#38bdf8" stroke-width="2" opacity="0.45">
-          <line x1="360" y1="585" x2="640" y2="585" />
-          <line x1="310" y1="620" x2="690" y2="620" />
-          <line x1="250" y1="660" x2="750" y2="660" />
-        </g>
-
-        <!-- Center Energy Crack -->
-        <polyline class="hex-rift-bolt" points="500,185 486,250 518,312 490,382 514,450 500,515" fill="none" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </div>
-
+    <div class="breach-flash"></div>
     <div class="portal-hud">
-      <div class="text-[11px] tracking-[0.22em] text-cyan-300 uppercase">Bangbon Command Gate</div>
-      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">กำลังแยกผนึกประตูมิติ...</div>
+      <div class="text-[11px] tracking-[0.22em] text-cyan-200 uppercase">Bangbon Airlock Breach</div>
+      <div id="portalStatusText" class="text-xs font-bold text-white mt-0.5">กำลังเคลื่อนเข้าสู่ประตูหลัก...</div>
     </div>
   </div>
 
@@ -814,24 +785,25 @@
     let pendingData = null;
     let portalTimers = [];
 
-    function playGateSound() {
+    function playBreachSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(58, now);
-        osc.frequency.exponentialRampToValueAtTime(145, now + 1.1);
-        osc.frequency.exponentialRampToValueAtTime(48, now + 2.8);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.04, now + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.9);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 2.95);
+
+        const hum = ctx.createOscillator();
+        const humGain = ctx.createGain();
+        hum.type = "triangle";
+        hum.frequency.setValueAtTime(52, now);
+        hum.frequency.exponentialRampToValueAtTime(165, now + 2.6);
+        hum.frequency.exponentialRampToValueAtTime(75, now + 4.4);
+        humGain.gain.setValueAtTime(0.001, now);
+        humGain.gain.linearRampToValueAtTime(0.04, now + 0.6);
+        humGain.gain.exponentialRampToValueAtTime(0.0008, now + 4.5);
+        hum.connect(humGain).connect(ctx.destination);
+        hum.start(now);
+        hum.stop(now + 4.6);
       } catch (_) {}
     }
 
@@ -855,26 +827,27 @@
         return;
       }
 
-      playGateSound();
+      playBreachSound();
+
+      requestAnimationFrame(() => stage.classList.add("is-pushing"));
 
       portalTimers.push(setTimeout(() => {
-        stage.classList.add("is-charging");
-        if (status) status.innerText = "ปลดล็อกผนึก • กำลังเปิดประตู";
-      }, 450));
+        stage.classList.add("is-opening");
+        if (status) status.innerText = "เปิดบานประตู • แสงเริ่มสาดลงพื้น";
+      }, 1150));
 
       portalTimers.push(setTimeout(() => {
-        stage.classList.add("is-open");
-        if (status) status.innerText = "เข้าสู่ห้องโถงสะพานเดินเรือ";
-      }, 950));
+        stage.classList.add("is-breaching");
+      }, 2750));
 
       portalTimers.push(setTimeout(() => {
         stage.classList.add("is-exit");
-      }, 2400));
+      }, 4100));
 
       portalTimers.push(setTimeout(() => {
         stage.classList.add("is-done");
         if (btn) btn.classList.add("is-done");
-      }, 3080));
+      }, 5050));
     }
 
     function initFleetSelects() {
